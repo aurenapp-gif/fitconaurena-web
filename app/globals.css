@@ -52,6 +52,16 @@
   --c-sage: 143 174 147;        /* #8FAE93 — rellenos */
   --c-success: 78 107 80;       /* #4E6B50 — texto y cifras */
   --c-success-soft: 228 237 229;/* #E4EDE5 */
+
+  /* FORMA. Igual que los colores: aquí y en ningún otro sitio. Redondeos más
+     generosos y una sombra suave de dos capas —una línea fina que apoya la
+     tarjeta y un halo ancho y muy tenue— que es lo que separa una interfaz
+     actual de una plana. */
+  --r-card: 18px;
+  --r-btn: 14px;
+  --r-pill: 999px;
+  --sh-card: 0 1px 2px rgb(28 27 25 / 0.04), 0 10px 28px -14px rgb(28 27 25 / 0.14);
+  --sh-raise: 0 2px 6px rgb(28 27 25 / 0.06), 0 18px 40px -18px rgb(28 27 25 / 0.20);
 }
 
 * {
@@ -107,7 +117,8 @@ body {
   /* Botón principal: uno por pantalla, la acción que importa. Mínimo 44 px
      de alto para que se pulse bien con el dedo. */
   .btn-brand {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[13px] font-semibold text-sm transition-all duration-150 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold text-sm transition-all duration-150 cursor-pointer;
+    border-radius: var(--r-btn);
     min-height: 44px;
     background-color: rgb(var(--c-brand));
     color: #ffffff;
@@ -120,7 +131,8 @@ body {
 
   /* Botón secundario: borde, sin relleno. */
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[13px] font-semibold text-sm transition-all duration-150 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold text-sm transition-all duration-150 cursor-pointer;
+    border-radius: var(--r-btn);
     min-height: 44px;
     background: rgb(var(--c-surface));
     color: rgb(var(--c-ink));
@@ -172,16 +184,40 @@ body {
      agrupadas de iOS. Quieto al pasar por encima: el movimiento se reserva
      para lo que de verdad se puede pulsar. */
   .card {
-    @apply rounded-[14px] p-6;
+    @apply p-6;
+    border-radius: var(--r-card);
     background: rgb(var(--c-surface));
     border: 1px solid transparent;
+    box-shadow: var(--sh-card);
   }
   /* Nombre heredado del tema oscuro. Se mantiene para no tocar ochenta
      pantallas de golpe; significa exactamente lo mismo que `.card`. */
   .card-dark {
-    @apply rounded-[14px] p-6;
+    @apply p-6;
+    border-radius: var(--r-card);
     background: rgb(var(--c-surface));
     border: 1px solid transparent;
+    box-shadow: var(--sh-card);
+  }
+
+  /* Control segmentado: «Este mes · 7 d · 14 d». Un grupo de píldoras donde
+     solo una está activa. Es el patrón que más moderniza una pantalla de
+     datos, y hasta ahora cada sitio se lo inventaba por su cuenta. */
+  .pill-group {
+    @apply inline-flex items-center gap-1 p-1;
+    border-radius: var(--r-pill);
+    background: rgb(var(--c-surface-2));
+  }
+  .pill {
+    @apply inline-flex items-center justify-center px-4 text-sm font-semibold transition-colors duration-150 cursor-pointer;
+    min-height: 36px;
+    border-radius: var(--r-pill);
+    color: rgb(var(--c-ink-muted));
+  }
+  .pill:hover { color: rgb(var(--c-ink)); }
+  .pill[aria-pressed="true"], .pill[data-activa="true"] {
+    background: rgb(var(--c-ink));
+    color: rgb(var(--c-page));
   }
 }
 
