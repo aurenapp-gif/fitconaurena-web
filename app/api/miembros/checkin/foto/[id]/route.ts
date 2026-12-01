@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/members";
 import { puedeGestionarClientas } from "@/lib/equipo";
+import { isAccessRevoked } from "@/lib/guard";
 import { sbSelect, sbSignedUrl, sbSignedThumb } from "@/lib/supabase";
 import { siteOrigin } from "@/lib/routeUtils";
 
@@ -47,6 +48,11 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   if (!fila) return NextResponse.json({ error: "Esa revisión ya no está." }, { status: 404 });
 
   // Suya, o de alguien que trabaja con ella. Nunca la de otra clienta.
+  // Acceso retirado: igual que con el plan, el enlace directo seguía sirviendo
+  // la foto desde la app instalada aunque la pantalla ya no la dejara entrar.
+  if (fila.member_email.toLowerCase() === me.toLowerCase() && (await isAccessRevoked(me))) {
+    return NextResponse.json({ error: "Tu acceso ya no está activo." }, { status: 403 });
+  }
   if (fila.member_email.toLowerCase() !== me.toLowerCase() && !(await puedeGestionarClientas(me))) {
     return NextResponse.json({ error: "No autorizado." }, { status: 403 });
   }

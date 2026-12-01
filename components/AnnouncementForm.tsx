@@ -7,6 +7,16 @@ import { TEXTO_DIA_LLAMADA } from "@/lib/llamada-grupal";
 
 /** Publicación de un comunicado (solo la coach). Al publicar se avisa por email
  * y notificación a todas las clientas, así que se confirma antes de enviar. */
+/** El parte del envío: cuántas avisadas y, si alguna se quedó fuera, quién. */
+function parteDeEnvio(d: { notified?: unknown; sinAviso?: unknown }, hecho: string): string {
+  const n = typeof d.notified === "number" ? d.notified : null;
+  const sin = Array.isArray(d.sinAviso) ? (d.sinAviso as string[]) : [];
+  const base = n === null ? hecho : `${hecho} Avisadas ${n} clientas.`;
+  // Si alguna se quedó sin aviso hay que decirlo con nombres: antes solo
+  // quedaba en los registros y nadie se enteraba de que no le había llegado.
+  return sin.length > 0 ? `${base} No le llegó a: ${sin.join(", ")}. Escríbeles tú.` : base;
+}
+
 export default function AnnouncementForm() {
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -49,7 +59,7 @@ export default function AnnouncementForm() {
         return;
       }
       setTitle(""); setBody(""); setStatus("idle"); setVotar(false); setOpciones(OPCIONES_POR_DEFECTO);
-      setMsg(typeof d.notified === "number" ? `Publicado. Avisadas ${d.notified} clientas.` : "Publicado.");
+      setMsg(parteDeEnvio(d, "Publicado."));
       router.refresh();
     } catch { setStatus("error"); setMsg("Error de conexión."); }
   }

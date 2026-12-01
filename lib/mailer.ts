@@ -630,3 +630,52 @@ export async function sendMagicLink(to: string, loginUrl: string, code: string):
   await send({ to, subject, html, text });
 }
 
+
+/*
+ * ENVIAR LO MISMO A MUCHAS CLIENTAS, SIN QUE SE PIERDAN POR EL CAMINO.
+ *
+ * EL FALLO QUE ARREGLA. Al publicar un comunicado se lanzaban TODOS los
+ * correos a la vez (`Promise.allSettled` sobre la lista entera). Resend limita
+ * cuántos acepta por segundo y devuelve 429 al resto; los reintentos de dentro
+ * salían también a la vez, así que volvían a chocar. En los registros de
+ * producción quedó «[comunicados] 11 avisos fallaron»: once clientas no
+ * recibieron el aviso y nadie se enteró.
+ *
+ * El cron no tenía este problema porque recorre a las clientas de una en una,
+ * con `await` dentro del bucle. Esto hace lo mismo pero de dos en dos, que es
+ * el ritmo que Resend admite con seguridad en cualquiera de sus planes.
+ */
+const A_LA_VEZ = 2;
+const VENTANA_MS = 1100;
+
+export async function enviarPorTandas<T>(
+  lista: T[],
+  enviar: (x: T) => Promise<void>,
+  opts?: { presupuestoMs?: number },
+): Promise<{ enviados: number; fallidos: T[]; pendientes: T[] }> {
+  // Una función de Vercel muere al minuto. Con presupuesto, lo que no quepa se
+  // devuelve como «pendiente» para terminarlo en segundo plano, en vez de que
+  // la función se corte a medias y nadie sepa por dónde iba.
+  const limite = Date.now() + (opts?.presupuestoMs ?? Number.POSITIVE_INFINITY);
+  const fallidos: T[] = [];
+  let enviados = 0;
+
+  for (let i = 0; i < lista.length; i += A_LA_VEZ) {
+    if (Date.now() > limite) return { enviados, fallidos, pendientes: lista.slice(i) };
+
+    const tanda = lista.slice(i, i + A_LA_VEZ);
+    const empezo = Date.now();
+    const res = await Promise.allSettled(tanda.map(enviar));
+    res.forEach((r, k) => {
+      if (r.status === "fulfilled") enviados++;
+      else fallidos.push(tanda[k]);
+    });
+
+    const falta = VENTANA_MS - (Date.now() - empezo);
+    if (i + A_LA_VEZ < lista.length && falta > 0) {
+      await new Promise((res) => setTimeout(res, falta));
+    }
+  }
+
+  return { enviados, fallidos, pendientes: [] };
+}

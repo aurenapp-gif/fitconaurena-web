@@ -6,6 +6,16 @@ import { useState } from "react";
 /** Publica el diferido de la llamada grupal (enlace + fecha). Solo la coach.
  * El aviso a las clientas es opcional: a veces solo se quiere dejar colgada la
  * grabación sin mandar otro correo. */
+/** El parte del envío: cuántas avisadas y, si alguna se quedó fuera, quién. */
+function parteDeEnvio(d: { notified?: unknown; sinAviso?: unknown }, hecho: string): string {
+  const n = typeof d.notified === "number" ? d.notified : null;
+  const sin = Array.isArray(d.sinAviso) ? (d.sinAviso as string[]) : [];
+  const base = n === null ? hecho : `${hecho} Avisadas ${n} clientas.`;
+  // Si alguna se quedó sin aviso hay que decirlo con nombres: antes solo
+  // quedaba en los registros y nadie se enteraba de que no le había llegado.
+  return sin.length > 0 ? `${base} No le llegó a: ${sin.join(", ")}. Escríbeles tú.` : base;
+}
+
 export default function GroupCallForm() {
   const router = useRouter();
   const [date, setDate] = useState("");
@@ -37,7 +47,7 @@ export default function GroupCallForm() {
         return;
       }
       setDate(""); setLink(""); setNote(""); setStatus("idle");
-      setMsg(d.notify ? `Publicada. Avisadas ${d.notified} clientas.` : "Publicada (sin avisar).");
+      setMsg(d.notify ? parteDeEnvio(d, "Publicada.") : "Publicada (sin avisar).");
       router.refresh();
     } catch { setStatus("error"); setMsg("Error de conexión."); }
   }

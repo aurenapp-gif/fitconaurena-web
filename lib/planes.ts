@@ -16,7 +16,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { sbDownload, sbUpdate } from "@/lib/supabase";
-import { esSinCredito } from "@/lib/ia";
+import { esSinCredito, topeModelo } from "@/lib/ia";
 import {
   ESQUEMA_ENTRENAMIENTO, ESQUEMA_NUTRICION,
   INSTRUCCION_ENTRENAMIENTO, INSTRUCCION_NUTRICION,
@@ -204,7 +204,7 @@ export async function leerPlan(plan: PlanLeible): Promise<PlanLeido> {
         role: "user",
         content: [adjunto, { type: "text", text: tipo === "nutricion" ? INSTRUCCION_NUTRICION : INSTRUCCION_ENTRENAMIENTO }],
       }],
-    }, { timeout: TOPE_LECTURA_MS });
+    }, topeModelo(TOPE_LECTURA_MS));
     const res = await stream.finalMessage();
 
     if (res.stop_reason === "refusal") {

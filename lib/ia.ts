@@ -54,3 +54,32 @@ export function esSinCredito(err: unknown): boolean {
 /** Lo que ve la clienta cuando la IA no está disponible. */
 export const AVISO_SIN_IA =
   "FitAI está en pausa ahora mismo. No es cosa tuya: díselo a tu coach y lo activa enseguida.";
+
+/**
+ * El tope de tiempo de una llamada al modelo, para que quepa en el minuto.
+ *
+ * EL FALLO QUE ARREGLA. Una función de Vercel muere a los 60 segundos. Poner
+ * `timeout: 30_000` parecía dejar medio minuto de margen, pero ese tope es POR
+ * INTENTO y el SDK reintenta dos veces de serie: 30 + 30 + 30 = 90 segundos.
+ * La función se moría antes de llegar al `catch`, así que ni se avisaba a
+ * nadie ni se marcaba el plan, y a la siguiente visita se volvía a intentar
+ * —y a pagar— la misma lectura. En los registros de producción quedaron seis
+ * «Task timed out after 60 seconds» en /api/miembros/clientas/plan.
+ *
+ * Con `maxRetries: 0` el tope vuelve a ser lo que parecía: un intento y
+ * punto. Un corte pasajero no se pierde: `esPasajero` evita marcar el plan
+ * como ilegible, así que se reintenta solo la próxima vez que haga falta.
+ */
+export function topeModelo(ms: number): { timeout: number; maxRetries: number } {
+  return { timeout: ms, maxRetries: 0 };
+}
+
+/**
+ * Chat y fotos: la clienta está delante esperando.
+ *
+ * Quince segundos por debajo del minuto de la función, para que dé tiempo a
+ * contarle que no ha podido ser en vez de dejarla mirando una pantalla que se
+ * cae sola. (El tope de leer un plan vive en `planes.ts`, que es donde se
+ * explica por qué es más corto.)
+ */
+export const TOPE_CLIENTA_MS = 45_000;

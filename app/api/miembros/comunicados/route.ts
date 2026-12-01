@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { waitUntil } from "@vercel/functions";
 import { SESSION_COOKIE, verifySession, isAdmin, getMembers } from "@/lib/members";
 import { sbInsert, sbDelete, isMissingTable } from "@/lib/supabase";
-import { sendAnnouncementEmail } from "@/lib/mailer";
+import { sendAnnouncementEmail, enviarPorTandas } from "@/lib/mailer";
 import { sendPushToEmail } from "@/lib/push";
 import { sanearOpciones } from "@/lib/votaciones";
 
@@ -91,6 +92,7 @@ export async function POST(req: NextRequest) {
   // para poder decir a cuántas se ha avisado; un fallo suelto (un email que
   // rebota) no tumba la publicación, que ya está guardada.
   let notified = 0;
+  let sinAviso: string[] = [];
   const mailBody = isCall
     ? `${body ? body + "\n\n" : ""}Ya tienes disponible la grabación de la llamada grupal:\n${link}`
     : body;
@@ -98,24 +100,39 @@ export async function POST(req: NextRequest) {
   if (notify) try {
     const members = (await getMembers()).filter((m) => !isAdmin(m.email));
     const preview = mailBody.length > 120 ? mailBody.slice(0, 120) + "…" : mailBody;
-    const results = await Promise.allSettled(
-      members.map(async (m) => {
-        await sendAnnouncementEmail(m.email, { title: finalTitle, body: mailBody });
-        sendPushToEmail(m.email, {
-          title: `${isCall ? "🎥" : "📣"} ${finalTitle}`,
-          body: preview,
-          url: pushUrl,
-        }).catch((e) => console.error("[comunicados] push", m.email, e));
-      })
-    );
-    notified = results.filter((r) => r.status === "fulfilled").length;
-    const failed = results.length - notified;
-    if (failed > 0) console.error(`[comunicados] ${failed} avisos fallaron`);
+
+    const avisar = async (m: { email: string }) => {
+      await sendAnnouncementEmail(m.email, { title: finalTitle, body: mailBody });
+      sendPushToEmail(m.email, {
+        title: `${isCall ? "🎥" : "📣"} ${finalTitle}`,
+        body: preview,
+        url: pushUrl,
+      }).catch((e) => console.error("[comunicados] push", m.email, e));
+    };
+
+    // A ritmo, no en tromba: ver `enviarPorTandas`. El presupuesto deja sitio
+    // para responder dentro del minuto aunque la lista crezca.
+    const { enviados, fallidos, pendientes } = await enviarPorTandas(members, avisar, { presupuestoMs: 40_000 });
+    notified = enviados;
+    sinAviso = fallidos.map((m) => m.email);
+    if (sinAviso.length > 0) console.error(`[comunicados] sin aviso: ${sinAviso.join(", ")}`);
+
+    // Lo que no cupo en el presupuesto se termina en segundo plano. La coach ya
+    // tiene su respuesta; la plataforma mantiene viva la función hasta el final.
+    if (pendientes.length > 0) {
+      const resto = enviarPorTandas(pendientes, avisar)
+        .then((r) => {
+          if (r.fallidos.length > 0) console.error(`[comunicados] sin aviso (2ª tanda): ${r.fallidos.map((m) => m.email).join(", ")}`);
+        })
+        .catch((e) => console.error("[comunicados] resto", e));
+      try { waitUntil(resto); } catch { /* en local el proceso sigue vivo */ }
+      notified += pendientes.length;
+    }
   } catch (e) {
     console.error("[comunicados] notificar", e);
   }
 
-  return NextResponse.json({ ok: true, notified, notify });
+  return NextResponse.json({ ok: true, notified, notify, sinAviso });
 }
 
 /** Borra un comunicado (solo la coach). */
