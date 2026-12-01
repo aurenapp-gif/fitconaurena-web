@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
   // para poder decir a cuántas se ha avisado; un fallo suelto (un email que
   // rebota) no tumba la publicación, que ya está guardada.
   let notified = 0;
-  let sinAviso: string[] = [];
+  let sinAviso: { email: string; motivo: string }[] = [];
   const mailBody = isCall
     ? `${body ? body + "\n\n" : ""}Ya tienes disponible la grabación de la llamada grupal:\n${link}`
     : body;
@@ -114,15 +114,17 @@ export async function POST(req: NextRequest) {
     // para responder dentro del minuto aunque la lista crezca.
     const { enviados, fallidos, pendientes } = await enviarPorTandas(members, avisar, { presupuestoMs: 40_000 });
     notified = enviados;
-    sinAviso = fallidos.map((m) => m.email);
-    if (sinAviso.length > 0) console.error(`[comunicados] sin aviso: ${sinAviso.join(", ")}`);
+    sinAviso = fallidos.map((f) => ({ email: f.item.email, motivo: f.motivo }));
+    if (sinAviso.length > 0) {
+      console.error(`[comunicados] sin aviso: ${sinAviso.map((x) => `${x.email} (${x.motivo})`).join(", ")}`);
+    }
 
     // Lo que no cupo en el presupuesto se termina en segundo plano. La coach ya
     // tiene su respuesta; la plataforma mantiene viva la función hasta el final.
     if (pendientes.length > 0) {
       const resto = enviarPorTandas(pendientes, avisar)
         .then((r) => {
-          if (r.fallidos.length > 0) console.error(`[comunicados] sin aviso (2ª tanda): ${r.fallidos.map((m) => m.email).join(", ")}`);
+          if (r.fallidos.length > 0) console.error(`[comunicados] sin aviso (2ª tanda): ${r.fallidos.map((f) => `${f.item.email} (${f.motivo})`).join(", ")}`);
         })
         .catch((e) => console.error("[comunicados] resto", e));
       try { waitUntil(resto); } catch { /* en local el proceso sigue vivo */ }
