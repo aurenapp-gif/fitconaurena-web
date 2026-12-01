@@ -15,6 +15,7 @@
  */
 
 import Anthropic from "@anthropic-ai/sdk";
+import { waitUntil } from "@vercel/functions";
 import { sbDownload, sbUpdate } from "@/lib/supabase";
 import { esSinCredito, topeModelo } from "@/lib/ia";
 import {
@@ -150,6 +151,39 @@ async function marcaIlegible(id: string): Promise<void> {
     contenido: null,
     contenido_at: new Date().toISOString(),
   }).catch((e) => console.error("[planes] no se pudo marcar como ilegible", e));
+}
+
+/**
+ * EL PLAN LEÍDO, SIN HACER ESPERAR A LA CLIENTA.
+ *
+ * EL FALLO QUE ARREGLA. Las pantallas de la clienta —«Mi entreno», una comida,
+ * su revisión— llamaban a `leerPlan` mientras se dibujaban. Si el plan ya
+ * estaba leído no pasa nada: sale de la base al instante. Pero si NO lo
+ * estaba, la pantalla se quedaba esperando una llamada al modelo de hasta
+ * treinta segundos dentro de un render que Vercel corta mucho antes. Resultado
+ * para ella: la pantalla no carga.
+ *
+ * Y no es un caso raro: la lectura se lanza al subir el plan, en segundo
+ * plano, y esa lectura se ha estado muriendo por tiempo (seis veces en una
+ * semana). Justo los planes que fallaron son los que dejaban la pantalla
+ * colgada.
+ *
+ * Aquí se devuelve lo que ya está leído y, si no hay nada, se encarga la
+ * lectura para la próxima visita y se sigue adelante. Las tres pantallas ya
+ * saben apañarse sin ella: enseñan el PDF y la lista que escribió la coach.
+ *
+ * El freno contra releer sin parar sigue siendo el mismo: `contenido_at`.
+ * Un plan que no se deja leer se marca y no se vuelve a intentar.
+ */
+export function leerPlanSinBloquear(plan: PlanLeible): PlanLeido | null {
+  const ya = lecturaGuardada(plan);
+  if (ya) return ya;
+  const tarea = leerPlan(plan).catch((e) => {
+    console.error("[planes] lectura en segundo plano", e);
+    return null;
+  });
+  try { waitUntil(tarea); } catch { /* en local el proceso sigue vivo */ }
+  return null;
 }
 
 /**

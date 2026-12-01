@@ -5,7 +5,7 @@ import Entreno from "@/components/Entreno";
 import { requireMember } from "@/lib/guard";
 import { isAdmin } from "@/lib/members";
 import { sbSelect } from "@/lib/supabase";
-import { leerPlan } from "@/lib/planes";
+import { leerPlanSinBloquear } from "@/lib/planes";
 import { claveEjercicio, ultimaVezPorEjercicio, type SerieGuardada, type UltimaVez } from "@/lib/entrenos";
 import { nombresDe } from "@/lib/entreno";
 import type { DiaEntrenamiento } from "@/lib/plan-estructura";
@@ -84,7 +84,9 @@ export default async function EntrenoPage({ searchParams }: { searchParams?: { p
         .catch(() => sbSelect<Plan>("plans", `select=id,type,title,file_path,created_at,exercises&id=eq.${elegido.id}&member_email=eq.${e}&limit=1`)
           .catch(() => [] as Plan[])))[0] ?? null
     : null;
-  const leido = plan ? await leerPlan(plan).catch(() => null) : null;
+  // Sin esperar: si el plan aún no está leído, abajo se tira de la lista que
+  // escribió la coach. Ver `leerPlanSinBloquear`.
+  const leido = plan ? leerPlanSinBloquear(plan) : null;
 
   let dias: DiaEntrenamiento[] = [];
   if (leido?.estructura && leido.estructura.tipo === "entrenamiento") dias = leido.estructura.dias;
