@@ -30,5 +30,9 @@ test("la lectura corta antes de que Vercel mate la función", () => {
   // validar, subir el archivo y guardar la fila ya se comen una parte. Con
   // 45 s se mataron siete subidas en una semana.
   assert.match(planes, /const TOPE_LECTURA_MS = 30_000;/);
-  assert.match(planes, /\}, \{ timeout: TOPE_LECTURA_MS \}\);/);
+  // Y el tope tiene que ser DE VERDAD ese: `{ timeout }` a secas es por
+  // intento, y el SDK reintenta dos veces de serie (30+30+30 = 90 s, más de
+  // lo que vive la función). `topeModelo` apaga los reintentos.
+  assert.match(planes, /\}, topeModelo\(TOPE_LECTURA_MS\)\);/);
+  assert.ok(!/\{ timeout: TOPE_LECTURA_MS \}/.test(planes), "vuelve a ser un tope por intento");
 });

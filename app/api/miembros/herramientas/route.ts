@@ -8,7 +8,7 @@ import { contexto } from "@/lib/fitai";
 import { datosDe } from "@/lib/clienta";
 import { buscaHerramienta, comun, resumenRespuestas, respuestasValidas, textoRespuestas, LIMITE_HORA, MAX_NOTA } from "@/lib/herramientas";
 import { validateUpload } from "@/lib/upload";
-import { AVISO_SIN_IA, MODELO_FOTO, esSinCredito } from "@/lib/ia";
+import { AVISO_SIN_IA, MODELO_FOTO, esSinCredito, topeModelo, TOPE_CLIENTA_MS } from "@/lib/ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
           { type: "text", text: [textoRespuestas(respuestas), nota, "Dime qué hago con esto."].filter(Boolean).join("\n\n") },
         ],
       }],
-    });
+    }, topeModelo(TOPE_CLIENTA_MS));
   } catch (err) {
     if (esSinCredito(err)) {
       console.error("[herramientas] SIN CRÉDITO en Anthropic: recargar en console.anthropic.com");

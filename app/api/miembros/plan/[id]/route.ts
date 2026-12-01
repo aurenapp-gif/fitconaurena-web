@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/members";
 import { puedeGestionarClientas } from "@/lib/equipo";
+import { isAccessRevoked } from "@/lib/guard";
 import { sbSelect, sbSignedUrl } from "@/lib/supabase";
 import { logActivity } from "@/lib/activity";
 import { siteOrigin } from "@/lib/routeUtils";
@@ -45,6 +46,22 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const suyo = plan.member_email.toLowerCase() === me.toLowerCase();
   if (!suyo && !(await puedeGestionarClientas(me))) {
     return NextResponse.json({ error: "No autorizado." }, { status: 403 });
+  }
+
+  /*
+   * ACCESO RETIRADO.
+   *
+   * Las pantallas lo comprueban (`requireMember` manda a /miembros/acceso), pero
+   * esta dirección no: se abre desde la app instalada en el móvil, que guarda la
+   * pantalla antigua con el enlace dentro. Una clienta a la que se le ha
+   * retirado el acceso podía seguir descargándose su plan desde ahí, y la sesión
+   * dura treinta días. Aquí se cierra esa puerta.
+   *
+   * Solo cuando el plan es SUYO: la coach y el equipo abren planes ajenos a
+   * diario y no tienen nada que ver con esto.
+   */
+  if (suyo && (await isAccessRevoked(me))) {
+    return NextResponse.redirect(`${siteOrigin(req)}/miembros/acceso?revoked=1`);
   }
 
   const descarga = req.nextUrl.searchParams.has("download");

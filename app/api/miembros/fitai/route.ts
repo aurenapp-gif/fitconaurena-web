@@ -6,7 +6,7 @@ import { rateLimit } from "@/lib/ratelimit";
 import { sbInsert, sbSelect } from "@/lib/supabase";
 import { contexto, sistemaEstable, pareceDerivada, LIMITE_HORA, MAX_HISTORIAL, MAX_PREGUNTA } from "@/lib/fitai";
 import { datosDe } from "@/lib/clienta";
-import { AVISO_SIN_IA, MODELO_CHARLA, esSinCredito } from "@/lib/ia";
+import { AVISO_SIN_IA, MODELO_CHARLA, esSinCredito, topeModelo, TOPE_CLIENTA_MS } from "@/lib/ia";
 import { leerPlan } from "@/lib/planes";
 import { periodoDe, proximaRevision, todayMadrid } from "@/lib/revisiones";
 import { diaDe, fechaCorta, hoyMadrid, renovacionAlimentacion, renovacionEntrenamiento } from "@/lib/renovaciones";
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
         { type: "text", text: contexto(datos), cache_control: { type: "ephemeral" } },
       ],
       messages: mensajes,
-    });
+    }, topeModelo(TOPE_CLIENTA_MS));
   } catch (err) {
     if (esSinCredito(err)) {
       console.error("[fitai] SIN CRÉDITO en Anthropic: recargar en console.anthropic.com");

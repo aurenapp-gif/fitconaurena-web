@@ -14,6 +14,21 @@ import { createVistaToken, verifyVistaToken, verifySession, createSessionToken }
 const raiz = join(import.meta.dirname ?? ".", "..");
 const leer = (p: string) => readFileSync(join(raiz, p), "utf8");
 
+/**
+ * El fuente sin comentarios.
+ *
+ * La comprobación de abajo busca nombres de función en el archivo entero, y
+ * nombrarlos en un comentario para explicar por qué NO se usan es legítimo:
+ * sin esto, documentar bien el código hacía saltar la alarma. Se quita el
+ * comentario y se mira solo lo que se ejecuta, que es igual de estricto.
+ */
+const soloCodigo = (p: string) =>
+  leer(p)
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    // Línea suelta: solo cuando `//` abre el comentario, no dentro de un
+    // «https://» ni de una ruta.
+    .replace(/(^|[^:\w])\/\/.*$/gm, "$1");
+
 test("el testigo de mirar no sirve como sesión, ni al revés", () => {
   // Si se pudieran confundir, una cookie de mirar sería una sesión de ella.
   const vista = createVistaToken("clienta@ejemplo.com");
@@ -49,6 +64,14 @@ test("y el navegador no puede falsificar ese apunte", () => {
   assert.match(leer("lib/activity.ts"), /"ver_como",\n\]\);/);
 });
 
+test("el filtro de comentarios no desarma la comprobación de abajo", () => {
+  // Si `soloCodigo` se pasara de listo y borrara código, la prueba siguiente
+  // pasaría siempre y no vigilaría nada. Una pantalla que SÍ usa requireMember
+  // tiene que seguir detectándose después de limpiarla.
+  const pagina = soloCodigo("app/miembros/perfil/page.tsx");
+  assert.match(pagina, /\brequireMember\b/, "el filtro se está comiendo el código");
+});
+
 test("MIRAR NO ES SER ELLA: ninguna ruta de API pasa por la suplantación", () => {
   // Esta es la propiedad que lo hace seguro. Las PANTALLAS usan requireMember
   // —que es donde se cambia a quién se mira— y las rutas que GUARDAN usan
@@ -63,7 +86,7 @@ test("MIRAR NO ES SER ELLA: ninguna ruta de API pasa por la suplantación", () =
   };
   recorrer("app/api");
   assert.ok(apis.length > 20, `pocas rutas encontradas: ${apis.length}`);
-  const culpables = apis.filter((f) => /\brequireMember\b|\bvistaComo\b/.test(leer(f)));
+  const culpables = apis.filter((f) => /\brequireMember\b|\bvistaComo\b/.test(soloCodigo(f)));
   assert.deepEqual(culpables, [], `estas rutas guardarían a nombre de la clienta: ${culpables.join(", ")}`);
 });
 
