@@ -64,29 +64,44 @@ function Icono({ nombre, on = false, tamano = 26 }: { nombre: Icono; on?: boolea
   );
 }
 
-// Las cinco de abajo, en el orden en que se usan. «Avisos» es Comunicados y
-// «Revisiones» son los check-ins: es como se llaman en los avisos y como lo
-// dicen ellas.
+/*
+ * Las de abajo: lo que hace ella, en el orden en que lo hace. «Revisión» son
+ * los check-ins, que es como lo dice ella.
+ *
+ * «Mi entreno» sube aquí por lo que dicen los números de 30 días: 18 clientas
+ * tienen su plan perfectamente leído y NUNCA han apuntado un peso, mientras
+ * abren el plan 859 veces. Lo que hacen a diario estaba en la barra y lo que
+ * queremos que hagan estaba a dos toques, escondido tras «Más».
+ *
+ * A cambio baja «Avisos», que es lo único que no hace ella sino que recibe: un
+ * comunicado le llega al móvil como notificación, así que no necesita ir a
+ * buscarlo. Es lo que menos seguro tengo de todo esto —no he podido medir
+ * cuánto se abre— y deshacerlo es mover una línea.
+ */
 const PESTANAS: Item[] = [
   { href: "/miembros", label: "Inicio", icon: "inicio" },
   { href: "/miembros/perfil", label: "Mi plan", icon: "perfil" },
+  { href: "/miembros/entreno", label: "Mi entreno", icon: "entreno" },
   { href: "/miembros/checkins", label: "Revisión", icon: "revisiones" },
-  { href: "/miembros/comunicados", label: "Avisos", icon: "avisos" },
 ];
 
 /*
  * Lo demás: en la barra lateral va todo seguido; en móvil, dentro de «Más».
  *
- * Dudas y Técnica ya no existen. Primero salieron del menú por falta de uso
- * —3 dudas y ningún vídeo en 28 clientas y toda la historia del programa— y
- * después se retiraron del todo porque no acababan de funcionar bien. Lo que
- * antes mandaba a una u otra ahora manda a su coach, que es lo que hacían
- * ellas de todas formas.
+ * AQUÍ NO ESTÁN FitAI ni Herramientas, y es por los números de 30 días con 34
+ * clientas: Herramientas, CERO personas; FitAI, dos personas y dos preguntas
+ * en todo el mes, siendo lo más caro que tenemos por uso. Un apartado que no
+ * usa nadie no es neutro: ocupa sitio y le quita atención a lo que sí mueve el
+ * resultado, que es abrir su plan, entrenar y subir la revisión.
+ *
+ * Las pantallas siguen existiendo y se llega a ellas por enlace directo. Esto
+ * no borra nada: deja de ofrecerlo.
+ *
+ * Antes salieron por lo mismo Dudas y Técnica, que acabaron retirándose del
+ * todo.
  */
 const RESTO: Item[] = [
-  { href: "/miembros/entreno", label: "Mi entreno", icon: "entreno" },
-  { href: "/miembros/fitai", label: "FitAI", icon: "fitai" },
-  { href: "/miembros/herramientas", label: "Herramientas", icon: "herramientas" },
+  { href: "/miembros/comunicados", label: "Avisos", icon: "avisos" },
 ];
 
 // Solo la coach. Agenda y Contratos redirigen a cualquier otra persona, así
