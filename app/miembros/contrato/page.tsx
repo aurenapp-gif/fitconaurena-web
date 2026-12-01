@@ -105,9 +105,31 @@ export default async function ContratoPage() {
             defaultValues={defaultValues}
           />
 
+          {/*
+            * NADA QUE FIRMAR: dos casos muy distintos.
+            *
+            * Si tampoco hay nada pendiente, está al día y el botón la lleva a
+            * su área. Pero si hay pendientes y aun así no se puede enseñar
+            * ninguno —la plantilla no carga, o el archivo no se puede abrir—,
+            * ese mismo botón la devolvía a /miembros, que la mandaba aquí
+            * otra vez: un bucle con la app cerrada. Aquí se le dice lo que
+            * pasa y a quién escribir, en vez de hacerla dar vueltas.
+            */}
           {items.length === 0 && (
             <div className="mt-6">
-              <Link href="/miembros" className="btn-brand text-sm px-6 py-3 inline-flex">Ir al área privada</Link>
+              {assignmentsRaw.length > 0 ? (
+                <div className="card p-5">
+                  <p className="text-sm text-ink">
+                    No podemos cargar tu documento ahora mismo. No es cosa tuya y no hace falta que hagas nada:
+                    vuelve a intentarlo en unos minutos.
+                  </p>
+                  <p className="text-sm text-ink-muted mt-2">
+                    Si sigue igual, escríbele a tu coach y lo desbloquea en un momento.
+                  </p>
+                </div>
+              ) : (
+                <Link href="/miembros" className="btn-brand text-sm px-6 py-3 inline-flex">Ir al área privada</Link>
+              )}
             </div>
           )}
         </div>

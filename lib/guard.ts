@@ -78,17 +78,46 @@ export async function memberState(email: string): Promise<{ revoked: boolean; ne
           `select=access_revoked,onboarding_completed_at&email=eq.${encodeURIComponent(email)}`
         ).then((rows) => rows.map((r) => ({ ...r, contracts_exempt: true, access_from: null })))
       ),
-      sbSelect<{ id: string }>(
+      sbSelect<{ id: string; template_id: string }>(
         "contract_assignments",
-        `select=id&member_email=eq.${encodeURIComponent(email)}&status=eq.pendiente`
-      ).catch(() => [] as { id: string }[]),
+        `select=id,template_id&member_email=eq.${encodeURIComponent(email)}&status=eq.pendiente`
+      ).catch(() => [] as { id: string; template_id: string }[]),
     ]);
     // Sin fila de perfil no podemos saber si es antigua: no bloqueamos.
     const exempt = profRows.length === 0 || profRows[0]?.contracts_exempt !== false;
+    /*
+     * UN CONTRATO SIN PLANTILLA NO PUEDE RETENER A NADIE.
+     *
+     * EL ATASCO QUE ARREGLA. El contrato pendiente manda a la clienta a
+     * /miembros/contrato. Esa pantalla salta los pendientes cuya plantilla ya
+     * no existe —si se borró, o se renombró— así que no le enseñaba nada que
+     * firmar, y el botón de «Ir al área privada» la devolvía aquí, que la
+     * mandaba otra vez al contrato. Un bucle del que no se sale, con la app
+     * entera cerrada por un documento que nadie puede firmar.
+     *
+     * Si la consulta de plantillas falla, se cuentan los pendientes como
+     * estaban: un fallo pasajero no debe abrir una puerta que está cerrada a
+     * propósito. Para ese caso, la pantalla del contrato lo explica en vez de
+     * dejar un botón que da vueltas.
+     */
+    let pendientes = pending.length;
+    if (!exempt && pendientes > 0) {
+      const ids = Array.from(new Set(pending.map((p) => p.template_id).filter(Boolean)));
+      const vivas = ids.length
+        ? await sbSelect<{ id: string }>(
+            "contract_templates",
+            `select=id&id=in.(${ids.map((i) => encodeURIComponent(i)).join(",")})`
+          ).catch(() => null)
+        : [];
+      if (vivas) {
+        const existe = new Set(vivas.map((t) => t.id));
+        pendientes = pending.filter((p) => existe.has(p.template_id)).length;
+      }
+    }
     return {
       revoked: profRows[0]?.access_revoked === true,
       needsOnboarding: !profRows[0]?.onboarding_completed_at,
-      pendingContracts: exempt ? 0 : pending.length,
+      pendingContracts: exempt ? 0 : pendientes,
       contractsExempt: exempt,
       accessFrom: profRows[0]?.access_from ?? null,
     };
