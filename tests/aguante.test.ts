@@ -17,8 +17,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { topeModelo, TOPE_CLIENTA_MS } from "../lib/ia.ts";
-import { enviarPorTandas } from "../lib/mailer.ts";
+import { topeModelo, TOPE_CLIENTA_MS } from "../lib/ia";
+import { enviarPorTandas } from "../lib/mailer";
 
 const raiz = join(import.meta.dirname ?? ".", "..");
 const leer = (f: string) => readFileSync(join(raiz, f), "utf8");
