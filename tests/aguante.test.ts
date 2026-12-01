@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { topeModelo, TOPE_CLIENTA_MS } from "../lib/ia";
-import { enviarPorTandas } from "../lib/mailer";
+import { enviarPorTandas, motivoDeFallo } from "../lib/mailer";
 
 const raiz = join(import.meta.dirname ?? ".", "..");
 const leer = (f: string) => readFileSync(join(raiz, f), "utf8");
@@ -60,12 +60,26 @@ test("los envíos salen de dos en dos, no todos a la vez", async () => {
   assert.ok(momentos[4] >= 2000, `la tercera tanda salió a los ${momentos[4]} ms: va demasiado rápido`);
 });
 
-test("un envío que falla no se lleva por delante a los demás, y se sabe cuál fue", async () => {
+test("un envío que falla no se lleva por delante a los demás, y se sabe cuál y por qué", async () => {
   const r = await enviarPorTandas(["a", "mal", "c"], async (x) => {
-    if (x === "mal") throw new Error("Resend 429");
+    if (x === "mal") throw Object.assign(new Error("Resend send failed (422)"), { status: 422 });
   });
   assert.equal(r.enviados, 2);
-  assert.deepEqual(r.fallidos, ["mal"]);
+  assert.deepEqual(r.fallidos, [{ item: "mal", motivo: "dirección rechazada" }]);
+});
+
+test("el motivo dice qué hacer, no el texto crudo de Resend", () => {
+  // Los registros de producción del 30 de noviembre cerraron el envío en 2,7 s
+  // con once fallos: demasiado rápido para ser el límite de envío, que se
+  // reintenta con espera. Eso apunta a direcciones rechazadas, no a saturación.
+  // Sin el motivo delante no había forma de distinguirlo.
+  assert.equal(motivoDeFallo(Object.assign(new Error("x"), { status: 429 })), "límite de envío alcanzado");
+  assert.equal(motivoDeFallo(Object.assign(new Error("x"), { status: 422 })), "dirección rechazada");
+  assert.equal(motivoDeFallo(Object.assign(new Error("x"), { status: 403 })), "dirección bloqueada");
+  assert.equal(motivoDeFallo(Object.assign(new Error("x"), { status: 503 })), "avería del servicio de correo");
+  assert.equal(motivoDeFallo(new Error("socket hang up")), "no respondió");
+  // Y nunca se enseña el texto de dentro.
+  assert.ok(!motivoDeFallo(new Error("Resend send failed (422): {secreto}")).includes("secreto"));
 });
 
 test("con presupuesto agotado, lo que queda se devuelve en vez de perderse", async () => {

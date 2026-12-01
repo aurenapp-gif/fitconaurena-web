@@ -127,9 +127,13 @@ async function enviarUnaVez(apiKey: string, payload: Record<string, unknown>): P
     if (res.ok) return { ok: true };
 
     const body = await res.text().catch(() => "");
+    // El código va pegado al error: sin él, arriba solo se puede adivinar por
+    // qué no salió un correo, y «no le llegó a 11 clientas» sin motivo no
+    // sirve para arreglarlo.
+    const error = Object.assign(new Error(`Resend send failed (${res.status}): ${body}`), { status: res.status });
     return {
       ok: false,
-      error: new Error(`Resend send failed (${res.status}): ${body}`),
+      error,
       // Saturación o avería de Resend: reintentable. Un 4xx (dirección mal,
       // clave inválida) fallaría igual, así que no se insiste.
       reintentable: res.status === 429 || res.status >= 500,
@@ -645,19 +649,38 @@ export async function sendMagicLink(to: string, loginUrl: string, code: string):
  * con `await` dentro del bucle. Esto hace lo mismo pero de dos en dos, que es
  * el ritmo que Resend admite con seguridad en cualquiera de sus planes.
  */
+/**
+ * Por qué no salió un correo, en una frase que se pueda enseñar.
+ *
+ * El texto crudo de Resend no se enseña: lleva dentro detalles del envío que
+ * no pintan nada en la pantalla de la coach. Lo que necesita saber es qué
+ * hacer: una dirección rechazada se arregla en la lista; un corte, volviendo
+ * a intentarlo.
+ */
+export function motivoDeFallo(err: unknown): string {
+  const status = (err as { status?: number })?.status;
+  if (status === 429) return "límite de envío alcanzado";
+  if (status === 403) return "dirección bloqueada";
+  if (typeof status === "number" && status >= 400 && status < 500) return "dirección rechazada";
+  if (typeof status === "number" && status >= 500) return "avería del servicio de correo";
+  return "no respondió";
+}
+
 const A_LA_VEZ = 2;
 const VENTANA_MS = 1100;
+
+export type Fallo<T> = { item: T; motivo: string };
 
 export async function enviarPorTandas<T>(
   lista: T[],
   enviar: (x: T) => Promise<void>,
   opts?: { presupuestoMs?: number },
-): Promise<{ enviados: number; fallidos: T[]; pendientes: T[] }> {
+): Promise<{ enviados: number; fallidos: Fallo<T>[]; pendientes: T[] }> {
   // Una función de Vercel muere al minuto. Con presupuesto, lo que no quepa se
   // devuelve como «pendiente» para terminarlo en segundo plano, en vez de que
   // la función se corte a medias y nadie sepa por dónde iba.
   const limite = Date.now() + (opts?.presupuestoMs ?? Number.POSITIVE_INFINITY);
-  const fallidos: T[] = [];
+  const fallidos: Fallo<T>[] = [];
   let enviados = 0;
 
   for (let i = 0; i < lista.length; i += A_LA_VEZ) {
@@ -668,7 +691,7 @@ export async function enviarPorTandas<T>(
     const res = await Promise.allSettled(tanda.map(enviar));
     res.forEach((r, k) => {
       if (r.status === "fulfilled") enviados++;
-      else fallidos.push(tanda[k]);
+      else fallidos.push({ item: tanda[k], motivo: motivoDeFallo(r.reason) });
     });
 
     const falta = VENTANA_MS - (Date.now() - empezo);

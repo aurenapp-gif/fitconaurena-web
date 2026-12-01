@@ -6,14 +6,17 @@ import { useState } from "react";
 /** Publica el diferido de la llamada grupal (enlace + fecha). Solo la coach.
  * El aviso a las clientas es opcional: a veces solo se quiere dejar colgada la
  * grabación sin mandar otro correo. */
-/** El parte del envío: cuántas avisadas y, si alguna se quedó fuera, quién. */
+/** El parte del envío: cuántas avisadas y, si alguna se quedó fuera, quién y por qué. */
 function parteDeEnvio(d: { notified?: unknown; sinAviso?: unknown }, hecho: string): string {
   const n = typeof d.notified === "number" ? d.notified : null;
-  const sin = Array.isArray(d.sinAviso) ? (d.sinAviso as string[]) : [];
+  const sin = Array.isArray(d.sinAviso) ? (d.sinAviso as { email?: string; motivo?: string }[]) : [];
   const base = n === null ? hecho : `${hecho} Avisadas ${n} clientas.`;
-  // Si alguna se quedó sin aviso hay que decirlo con nombres: antes solo
-  // quedaba en los registros y nadie se enteraba de que no le había llegado.
-  return sin.length > 0 ? `${base} No le llegó a: ${sin.join(", ")}. Escríbeles tú.` : base;
+  if (sin.length === 0) return base;
+  // Con el motivo delante se sabe qué hacer: una dirección rechazada se
+  // arregla en la lista de MailerLite; un corte, volviendo a intentarlo.
+  // Antes esto solo quedaba en unos registros que no lee nadie.
+  const lista = sin.map((x) => `${x.email ?? "?"} (${x.motivo ?? "sin motivo"})`).join(", ");
+  return `${base} No le llegó a: ${lista}. Escríbeles tú.`;
 }
 
 export default function GroupCallForm() {
