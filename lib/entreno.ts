@@ -45,6 +45,48 @@ export function parseEjerciciosTexto(txt: string): string[] {
   return out;
 }
 
+/*
+ * ¿EN ESTE EJERCICIO SE APUNTA UN PESO?
+ *
+ * EL FALLO QUE ARREGLA. En la revisión de una clienta salían los
+ * estiramientos para rellenar el peso, y no los ejercicios de verdad. La
+ * causa: la lista sale del PDF ya leído, y un plan de entrenamiento trae
+ * dentro el calentamiento, los estiramientos y el cardio como un ejercicio
+ * más. Entraban todos, en el orden del papel, y como la lista se corta a los
+ * cuarenta, lo que la clienta veía primero —y a veces lo único que veía—
+ * eran los estiramientos del principio.
+ *
+ * Esto no se puede sacar de las series: un estiramiento también puede poner
+ * «3×30 s». Se saca del nombre, que es lo que escribe la coach.
+ *
+ * CRITERIO: solo se quita lo que es INEQUÍVOCAMENTE movilidad, calentamiento,
+ * vuelta a la calma o cardio. Las planchas, el core y los abdominales SE
+ * QUEDAN: son ejercicios que ella puede querer apuntar, aunque sean con el
+ * propio peso. Ante la duda, se deja: sobra un ejercicio en la lista, que es
+ * un fastidio pequeño, en vez de faltar el que quería apuntar.
+ */
+const NO_LLEVAN_PESO = [
+  "estiramiento", "estiramientos", "estirar", "estiramos",
+  "movilidad", "movilizacion", "movilizar", "moviliza",
+  "calentamiento", "calentar", "warm up", "warmup",
+  "enfriamiento", "vuelta a la calma", "cool down", "cooldown",
+  "foam roller", "rodillo", "liberacion miofascial", "automasaje",
+  "respiracion", "respiraciones",
+  "cardio", "caminar", "andar", "cinta", "bicicleta", "bici", "eliptica",
+  "correr", "carrera", "trote", "trotar", "hiit", "comba",
+  "descanso activo",
+];
+
+/** Sin tildes y en minúsculas: los planes se escriben de todas las maneras. */
+function llano(s: string): string {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+export function llevaPeso(nombre: string): boolean {
+  const n = llano(nombre);
+  return !NO_LLEVAN_PESO.some((p) => n.includes(p));
+}
+
 /** Lista de nombres tal y como viene de la base de datos (jsonb) o nada. */
 export function nombresDe(json: unknown): string[] {
   if (!Array.isArray(json)) return [];

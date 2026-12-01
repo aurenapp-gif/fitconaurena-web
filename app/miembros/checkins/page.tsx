@@ -20,7 +20,7 @@ import RecordarRevision, { type SinSubir } from "@/components/RecordarRevision";
 import { diaDe, fechaCorta } from "@/lib/renovaciones";
 import { comparacionDeFotos } from "@/lib/comparativa-fotos";
 import { comparar, objetivoDe } from "@/lib/progreso";
-import { compararEntreno, ejerciciosDe, nombresDe, type Ejercicio, type Progreso } from "@/lib/entreno";
+import { compararEntreno, ejerciciosDe, nombresDe, llevaPeso, type Ejercicio, type Progreso } from "@/lib/entreno";
 import { leerPlan } from "@/lib/planes";
 import { claveEjercicio, ultimaVezPorEjercicio, type SerieGuardada } from "@/lib/entrenos";
 import { avancePorEjercicio, textoAvance } from "@/lib/progreso-entreno";
@@ -382,10 +382,25 @@ export default async function CheckinsPage({
     ? await leerPlan({ ...planEntreno, file_path: planEntreno.file_path ?? null }).catch(() => null)
     : null;
   const delPdf: string[] = planLeido?.estructura?.tipo === "entrenamiento"
-    ? planLeido.estructura.dias.flatMap((d) => d.ejercicios.map((e) => e.nombre))
+    ? planLeido.estructura.dias
+        .flatMap((d) => d.ejercicios.map((e) => e.nombre))
+        // Fuera estiramientos, calentamiento y cardio: ahí no se apunta un
+        // peso, y como la lista se corta a los cuarenta, se comían el sitio
+        // de los ejercicios de verdad. Ver `llevaPeso`.
+        .filter(llevaPeso)
     : [];
   const aMano = nombresDe(planEntreno?.exercises);
-  const nombresPlan = Array.from(new Set(delPdf.length > 0 ? delPdf : aMano)).slice(0, 40);
+  /*
+   * MANDA LO QUE ESCRIBIÓ LA COACH.
+   *
+   * Si al subir el plan escribió la lista de ejercicios a mano, esa es la
+   * buena: la eligió ella, para esta clienta. El PDF entero es el respaldo
+   * para cuando no la escribe —que es casi siempre—, y por eso se lee.
+   *
+   * Antes era al revés y no había forma de corregir a mano una lista mal
+   * sacada del papel: ahora escribirla es el arreglo inmediato.
+   */
+  const nombresPlan = Array.from(new Set(aMano.length > 0 ? aMano : delPdf)).slice(0, 40);
   const previos = new Map((ultimoConEjercicios ?? []).map((e) => [e.name.toLowerCase(), e]));
   // Lo que apuntó entrenando manda sobre lo de la revisión anterior: es de
   // estas semanas y lo escribió con el peso en la mano. La revisión anterior
