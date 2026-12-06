@@ -15,6 +15,24 @@ import { SITE_URL, MEMBER_AREA_URL } from "@/lib/config";
 
 const FROM = process.env.RESEND_FROM ?? "Fit con Aurena <onboarding@resend.dev>";
 
+/**
+ * EL COLOR DE MARCA DE LOS CORREOS.
+ *
+ * Un email no puede leer las variables CSS de la app (Gmail borra los <link> y
+ * no resuelve `var()`), así que aquí el hex va literal. Para que no acabe
+ * copiado por veinte plantillas, está UNA vez y las plantillas lo interpolan:
+ *
+ *  · MARCA        el rosa de la marca. 4,7:1 sobre blanco: vale para un botón
+ *                 con texto blanco encima.
+ *  · MARCA_HONDA  el mismo rosa, más hondo. 7,2:1 sobre blanco: es el que
+ *                 llevan el texto y los titulares, donde hay que LEER.
+ *  · MARCA_CLARA  el rosa para fondo oscuro (el modo oscuro de Gmail). 7,9:1
+ *                 sobre la tarjeta oscura.
+ */
+const MARCA = "#D62E63";
+const MARCA_HONDA = "#A61F4B";
+const MARCA_CLARA = "#FF8FB3";
+
 export async function sendVerificationEmail(to: string, confirmUrl: string): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -31,13 +49,13 @@ export async function sendVerificationEmail(to: string, confirmUrl: string): Pro
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 28px;letter-spacing:-0.5px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 28px;letter-spacing:-0.5px;">fit<span style="color:${MARCA};">con</span>aurena</p>
       <h1 style="font-size:26px;font-weight:800;margin:0 0 16px;line-height:1.2;">Confirma tu email</h1>
       <p style="color:#A0A0A0;line-height:1.65;margin:0 0 28px;font-size:15px;">
         Estás a un clic de acceder a tu <strong style="color:#fff;">contenido gratuito</strong>.
         Pulsa el botón para confirmar que este correo es tuyo y entrar al instante.
       </p>
-      <a href="${confirmUrl}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:15px 30px;border-radius:12px;font-size:15px;">
+      <a href="${confirmUrl}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:15px 30px;border-radius:12px;font-size:15px;">
         Acceder al contenido
       </a>
       <p style="color:#666;font-size:13px;line-height:1.6;margin:30px 0 0;">
@@ -198,7 +216,7 @@ export async function sendContractSignedNotice(
   <div style="font-family:Inter,Helvetica,Arial,sans-serif;color:#0A0A0A;padding:24px;max-width:520px;margin:0 auto;">
     <h2 style="margin:0 0 8px;">Firmado ✍️</h2>
     <p style="font-size:14px;line-height:1.5;"><strong>${name}</strong> (${member}) ha firmado ${que}.</p>
-    <a href="${url}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;margin-top:8px;">Ver y descargar firmado</a>
+    <a href="${url}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;margin-top:8px;">Ver y descargar firmado</a>
   </div>`;
   await send({ to, subject, html, text });
 }
@@ -213,13 +231,13 @@ export async function sendWelcomeEmail(to: string, loginUrl: string): Promise<vo
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 28px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 28px;">fit<span style="color:${MARCA};">con</span>aurena</p>
       <h1 style="font-size:24px;font-weight:800;margin:0 0 16px;">¡Bienvenida! 💚</h1>
       <p style="color:#A0A0A0;line-height:1.65;margin:0 0 28px;font-size:15px;">
         Ya tienes acceso a tu <strong style="color:#fff;">área privada</strong>: tu perfil, tu plan de
         alimentación y entrenamiento, tus revisiones y la corrección de técnica.
       </p>
-      <a href="${loginUrl}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:15px 30px;border-radius:12px;font-size:15px;">
+      <a href="${loginUrl}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:15px 30px;border-radius:12px;font-size:15px;">
         Entrar a mi área
       </a>
       <p style="color:#666;font-size:13px;line-height:1.6;margin:30px 0 0;">
@@ -248,13 +266,13 @@ export async function sendAccesoEquipo(to: string, nombre: string | null, loginU
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 28px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 28px;">fit<span style="color:${MARCA};">con</span>aurena</p>
       <h1 style="font-size:24px;font-weight:800;margin:0 0 16px;">${hola} 👋</h1>
       <p style="color:#A0A0A0;line-height:1.65;margin:0 0 28px;font-size:15px;">
         Ya tienes acceso al <strong style="color:#fff;">área de trabajo</strong> del Programa FITCON:
         las fichas de las clientas, sus planificaciones, sus revisiones y su seguimiento.
       </p>
-      <a href="${loginUrl}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:15px 30px;border-radius:12px;font-size:15px;">
+      <a href="${loginUrl}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:15px 30px;border-radius:12px;font-size:15px;">
         Entrar al área de trabajo
       </a>
       <p style="color:#666;font-size:13px;line-height:1.6;margin:30px 0 0;">
@@ -318,9 +336,9 @@ export function bienvenidaFirmada(
    * declaran los DOS modos a mano, para que quien respete `prefers-color-scheme`
    * use estos colores y no los que se invente.
    *
-   * El azul de marca (#1CA0E3) sobre blanco da 2,9:1 de contraste: vale para un
-   * logo, no para leer. Por eso el texto azul y el botón usan #0E6E9E, que da
-   * 5,2:1 y sigue siendo el mismo azul, más hondo.
+   * El rosa de marca sobre blanco da 4,7:1: llega justo para texto normal y de
+   * sobra para un botón con letra blanca. Aun así el texto rosa y el botón usan
+   * el rosa hondo (7,2:1), que se lee sin esfuerzo y es el mismo color.
    */
   const html = `<!doctype html>
 <html lang="es">
@@ -336,9 +354,9 @@ export function bienvenidaFirmada(
     .tarjeta { background:#1E1D1A !important; }
     .tinta   { color:#F3F0EA !important; }
     .suave   { color:#B3ADA3 !important; }
-    .acento  { color:#5FB4EE !important; }
+    .acento  { color:${MARCA_CLARA} !important; }
     .raya    { background:#33302A !important; }
-    .boton   { background:#1CA0E3 !important; }
+    .boton   { background:${MARCA} !important; }
   }
 </style>
 </head>
@@ -350,13 +368,13 @@ export function bienvenidaFirmada(
           <tr>
             <td style="padding:40px 32px;font-family:Inter,Helvetica,Arial,sans-serif;">
 
-              <p class="tinta" style="font-weight:900;font-size:20px;margin:0 0 34px;letter-spacing:-0.5px;color:#1C1B19;">fit<span class="acento" style="color:#0E6E9E;">con</span>aurena</p>
+              <p class="tinta" style="font-weight:900;font-size:20px;margin:0 0 34px;letter-spacing:-0.5px;color:#1C1B19;">fit<span class="acento" style="color:${MARCA_HONDA};">con</span>aurena</p>
 
-              <p class="acento" style="margin:0 0 12px;color:#0E6E9E;font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;">Programa FITCON</p>
+              <p class="acento" style="margin:0 0 12px;color:${MARCA_HONDA};font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;">Programa FITCON</p>
               <h1 class="tinta" style="font-size:32px;font-weight:800;margin:0 0 10px;line-height:1.12;letter-spacing:-0.7px;color:#1C1B19;">
                 ${nombre ? `Bienvenida, ${escapeHtml(nombre)}` : "Bienvenida"} 💚
               </h1>
-              <p class="acento" style="font-size:21px;font-weight:700;color:#0E6E9E;margin:0 0 28px;line-height:1.3;letter-spacing:-0.3px;">
+              <p class="acento" style="font-size:21px;font-weight:700;color:${MARCA_HONDA};margin:0 0 28px;line-height:1.3;letter-spacing:-0.3px;">
                 Hoy empieza tu transformación.
               </p>
 
@@ -379,7 +397,7 @@ export function bienvenidaFirmada(
 
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td class="boton" style="background:#0E6E9E;border-radius:12px;">
+                  <td class="boton" style="background:${MARCA_HONDA};border-radius:12px;">
                     <a href="${url}" style="display:inline-block;color:#FFFFFF;font-family:Inter,Helvetica,Arial,sans-serif;font-weight:700;text-decoration:none;padding:17px 40px;font-size:17px;">
                       Entrar y empezar
                     </a>
@@ -423,10 +441,10 @@ export async function sendCheckinReplyEmail(to: string): Promise<void> {
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:${MARCA};">con</span>aurena</p>
       <h1 style="font-size:22px;font-weight:800;margin:0 0 14px;">Tu coach te ha respondido 💬</h1>
       <p style="color:#A0A0A0;line-height:1.6;margin:0 0 26px;font-size:15px;">Tu coach te ha escrito sobre tu última revisión. Entra para verlo.</p>
-      <a href="${url}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Ver mi revisión</a>
+      <a href="${url}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Ver mi revisión</a>
     </div>
   </div>`;
   await send({ to, subject, html, text });
@@ -443,10 +461,10 @@ export async function sendPlanUpdateEmail(
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:${MARCA};">con</span>aurena</p>
       <h1 style="font-size:22px;font-weight:800;margin:0 0 14px;">${opts.heading}</h1>
       <p style="color:#A0A0A0;line-height:1.6;margin:0 0 26px;font-size:15px;">${opts.message}</p>
-      <a href="${url}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">${cta}</a>
+      <a href="${url}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">${cta}</a>
     </div>
   </div>`;
   await send({ to, subject: opts.subject, html, text });
@@ -470,11 +488,11 @@ export async function sendAnnouncementEmail(to: string, opts: { title: string; b
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
-      <p style="color:#1CA0E3;font-size:12px;font-weight:700;letter-spacing:1px;margin:0 0 8px;">COMUNICADO</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:${MARCA};">con</span>aurena</p>
+      <p style="color:${MARCA};font-size:12px;font-weight:700;letter-spacing:1px;margin:0 0 8px;">COMUNICADO</p>
       <h1 style="font-size:22px;font-weight:800;margin:0 0 14px;">${escapeHtml(opts.title)}</h1>
       <p style="color:#A0A0A0;line-height:1.6;margin:0 0 26px;font-size:15px;white-space:pre-wrap;">${escapeHtml(opts.body)}</p>
-      <a href="${url}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Ver comunicados</a>
+      <a href="${url}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Ver comunicados</a>
     </div>
   </div>`;
   await send({ to, subject, html, text });
@@ -493,10 +511,10 @@ export async function sendCallReminder(to: string): Promise<void> {
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:${MARCA};">con</span>aurena</p>
       <h1 style="font-size:22px;font-weight:800;margin:0 0 14px;">Hoy videollamada grupal 📹</h1>
       <p style="color:#A0A0A0;line-height:1.6;margin:0 0 24px;font-size:15px;">Te esperamos hoy a las <strong style="color:#fff;">${TEXTO_HORA_LLAMADA} (Madrid)</strong>.</p>
-      <a href="${CALL_URL}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Acceder a la sala</a>
+      <a href="${CALL_URL}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Acceder a la sala</a>
     </div>
   </div>`;
   await send({ to, subject, html, text });
@@ -522,10 +540,10 @@ export async function sendCheckinReminder(
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:${MARCA};">con</span>aurena</p>
       <h1 style="font-size:22px;font-weight:800;margin:0 0 14px;">${escapeHtml(a.heading)}</h1>
       <p style="color:#A0A0A0;line-height:1.6;margin:0 0 24px;font-size:15px;">${escapeHtml(a.message)}</p>
-      <a href="${url}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Hacer mi revisión</a>
+      <a href="${url}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Hacer mi revisión</a>
     </div>
   </div>`;
   await send({ to, subject: a.subject, html, text });
@@ -542,10 +560,10 @@ export async function sendEsperaTerminada(to: string): Promise<void> {
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 24px;">fit<span style="color:${MARCA};">con</span>aurena</p>
       <h1 style="font-size:22px;font-weight:800;margin:0 0 14px;">Hoy empieza tu programa 🚀</h1>
       <p style="color:#A0A0A0;line-height:1.6;margin:0 0 24px;font-size:15px;">Se han cumplido los catorce días que elegiste esperar antes de comenzar. Tu área ya está abierta: entra y empezamos.</p>
-      <a href="${url}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Entrar a mi área</a>
+      <a href="${url}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Entrar a mi área</a>
     </div>
   </div>`;
   await send({ to, subject, html, text });
@@ -560,7 +578,7 @@ export async function sendCheckinDoneNotice(to: string[], quien: string, quincen
   <div style="font-family:Inter,Helvetica,Arial,sans-serif;color:#0A0A0A;padding:24px;max-width:520px;margin:0 auto;">
     <h2 style="margin:0 0 8px;">Revisión subida ✅</h2>
     <p style="font-size:14px;line-height:1.5;"><strong>${escapeHtml(quien)}</strong> acaba de subir su revisión del ${escapeHtml(quincena)}.</p>
-    <a href="${url}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;margin-top:8px;">Ver la revisión</a>
+    <a href="${url}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;margin-top:8px;">Ver la revisión</a>
   </div>`;
   await send({ to, subject, html, text });
 }
@@ -599,7 +617,7 @@ export async function sendCheckinReport(
     ${lista(faltan)}
     <h3 style="font-size:15px;margin:0 0 6px;">Hechas (${hechas.length})</h3>
     ${lista(hechas)}
-    <a href="${url}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;margin-top:8px;">Ver las revisiones</a>
+    <a href="${url}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;margin-top:8px;">Ver las revisiones</a>
   </div>`;
   await send({ to, subject, html, text });
 }
@@ -614,18 +632,18 @@ export async function sendMagicLink(to: string, loginUrl: string, code: string):
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
     <div style="max-width:480px;margin:0 auto;">
-      <p style="font-weight:900;font-size:20px;margin:0 0 28px;letter-spacing:-0.5px;">fit<span style="color:#1CA0E3;">con</span>aurena</p>
+      <p style="font-weight:900;font-size:20px;margin:0 0 28px;letter-spacing:-0.5px;">fit<span style="color:${MARCA};">con</span>aurena</p>
       <h1 style="font-size:24px;font-weight:800;margin:0 0 16px;">Tu acceso al área de miembros</h1>
       <p style="color:#A0A0A0;line-height:1.65;margin:0 0 20px;font-size:15px;">
         Desde el navegador, pulsa el botón:
       </p>
-      <a href="${loginUrl}" style="display:inline-block;background:#1CA0E3;color:#ffffff;font-weight:700;text-decoration:none;padding:15px 30px;border-radius:12px;font-size:15px;">
+      <a href="${loginUrl}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:15px 30px;border-radius:12px;font-size:15px;">
         Entrar al área de miembros
       </a>
       <p style="color:#A0A0A0;line-height:1.6;margin:28px 0 6px;font-size:15px;">
         Si usas la <strong style="color:#fff;">app instalada</strong>, escribe este código:
       </p>
-      <p style="font-size:34px;font-weight:900;letter-spacing:8px;color:#1CA0E3;margin:0;">${code}</p>
+      <p style="font-size:34px;font-weight:900;letter-spacing:8px;color:${MARCA};margin:0;">${code}</p>
       <p style="color:#666;font-size:13px;line-height:1.6;margin:24px 0 0;">
         Caduca en 15 minutos. Si no lo has solicitado, ignora este mensaje.
       </p>

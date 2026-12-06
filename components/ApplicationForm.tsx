@@ -148,7 +148,7 @@ export default function ApplicationForm() {
     return (
       <div className="max-w-xl mx-auto text-center py-4">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-8 border border-line bg-surface">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1CA0E3" strokeWidth="2.5" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" className="stroke-brand" strokeWidth="2.5" aria-hidden="true">
             <path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7.4-6.3-4.6L5.7 21.4 8 14 2 9.4h7.6z" />
           </svg>
         </div>

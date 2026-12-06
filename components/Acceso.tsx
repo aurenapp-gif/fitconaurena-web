@@ -111,7 +111,7 @@ export default function Acceso({ error, revoked }: { error?: boolean; revoked?: 
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path
               d="M12 2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 16.8 6.1 20l1.3-6.5L2.5 8.9l6.6-.8L12 2z"
-              fill="#4f9be8"
+              fill="#ff5c8a"
             />
           </svg>
           +1.000 mujeres transformadas
@@ -171,7 +171,7 @@ export default function Acceso({ error, revoked }: { error?: boolean; revoked?: 
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                   <path
                     d="M5 12.5l4.5 4.5L19 7.5"
-                    stroke="#4f9be8"
+                    stroke="#ff5c8a"
                     strokeWidth="2.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"

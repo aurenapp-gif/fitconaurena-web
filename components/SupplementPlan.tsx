@@ -238,7 +238,7 @@ export default function SupplementPlan({
                 <div key={p.name} className={`rounded-lg bg-surface px-3 py-2 ${marcados[i] ? "" : "opacity-70"}`}>
                   <label className="flex items-start gap-3 cursor-pointer min-h-[40px]">
                     <input type="checkbox" checked={marcados[i]} onChange={(e) => setMarcados((m) => m.map((v, j) => (j === i ? e.target.checked : v)))}
-                      aria-label={`Añadir ${p.name}`} className="mt-1.5 w-5 h-5 accent-[#1CA0E3] shrink-0" />
+                      aria-label={`Añadir ${p.name}`} className="mt-1.5 w-5 h-5 accent-brand shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm text-ink">{p.name}{tiene && <span className="text-xs text-ink-subtle"> · ya la tiene</span>}</span>
                       {!marcados[i] && <span className="block text-xs text-ink-muted">{dosis[i]} · {momentos[i]}</span>}

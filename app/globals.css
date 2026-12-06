@@ -12,44 +12,49 @@
  * pantalla más.
  */
 :root {
-  /* Superficies, de fondo a primer plano. Blanco roto CÁLIDO de fondo y
-     grupos blancos encima, sin borde: el contraste entre los dos ya los
-     separa. Un gris frío se veía de oficina; esto se ve de casa. */
-  --c-page: 247 245 241;        /* #F7F5F1 */
+  /* Superficies, de fondo a primer plano. Crema de fondo y tarjetas blancas
+     encima, sin borde: el contraste entre los dos ya los separa. Un gris frío
+     se veía de oficina; esto se ve de casa. */
+  --c-page: 255 252 245;        /* #FFFCF5 */
   --c-surface: 255 255 255;     /* #FFFFFF */
-  --c-surface-2: 237 233 227;   /* #EDE9E3 */
+  --c-surface-2: 248 243 233;   /* #F8F3E9 */
   /* Separadores, finos y cálidos. */
-  --c-line: 239 235 228;        /* #EFEBE4 */
-  --c-line-strong: 201 196 189; /* #C9C4BD */
+  --c-line: 243 237 226;        /* #F3EDE2 */
+  --c-line-strong: 217 207 187; /* #D9CFBB */
   /* Texto, de más a menos presente. Un negro apenas cálido, nunca puro. */
-  --c-ink: 28 27 25;            /* #1C1B19 */
+  --c-ink: 31 27 22;            /* #1F1B16 */
   --c-ink-muted: 110 106 99;    /* #6E6A63 */
-  --c-ink-subtle: 156 151 145;  /* #9C9791 */
-  /* Marca. El azul de siempre, reservado para lo que se pulsa; el «soft» es
-     su tinte para fondos. */
-  --c-brand: 59 158 229;        /* #3B9EE5 */
-  --c-brand-dark: 42 135 202;   /* #2A87CA */
-  --c-brand-soft: 238 246 252;  /* #EEF6FC */
+  --c-ink-subtle: 154 146 135;  /* #9A9287 */
 
   /*
-   * SALVIA Y MELOCOTÓN.
+   * ROSA Y AMARILLO.
    *
-   * El verde va en dos tonos y no en uno, porque hace dos trabajos distintos:
+   * Son los dos colores de la marca y hacen trabajos distintos:
    *
-   *  · `--c-sage` es el salvia de los RELLENOS: el círculo de una comida
-   *    hecha, la barra de un ejercicio que sube, el anillo de la semana. Es el
-   *    color que se ve de lejos y el que da el aire del diseño.
-   *  · `--c-success` es el mismo verde pero LEGIBLE: el de las palabras y las
-   *    cifras. El salvia sobre blanco no llega al contraste mínimo, así que
-   *    usarlo para texto dejaría los números a medio leer.
-   *
-   * Nada en rojo salvo un error de verdad.
+   *  · `--c-brand` es el ROSA de lo que se pulsa: botones, enlaces, el estado
+   *    activo del menú. Da 4,7:1 sobre blanco, así que aguanta texto blanco
+   *    encima y también se puede leer como texto sobre crema.
+   *  · `--c-accent` es el AMARILLO de los RELLENOS: el círculo de una comida
+   *    hecha, la barra de un ejercicio que sube, el anillo de la semana. NUNCA
+   *    lleva texto blanco encima —daría 1,6:1 y no se leería—; encima del
+   *    amarillo el texto va en `--c-ink`, que da 11:1.
+   *  · `--c-accent-ink` es ese mismo amarillo pero LEGIBLE: el tono para
+   *    palabras y cifras sobre fondo claro, donde el amarillo puro sería
+   *    invisible.
    */
+  --c-brand: 214 46 99;         /* #D62E63 — se pulsa */
+  --c-brand-dark: 166 31 75;    /* #A61F4B */
+  --c-brand-soft: 253 234 240;  /* #FDEAF0 */
+  --c-accent: 255 201 60;       /* #FFC93C — rellenos, texto en ink */
+  --c-accent-ink: 138 100 0;    /* #8A6400 — texto y cifras */
+  --c-accent-soft: 255 246 223; /* #FFF6DF */
+
+  /* Estados. Nada en rojo salvo un error de verdad; el verde se reserva para
+     lo que de verdad ha salido bien, no para decorar. */
   --c-danger: 190 52 52;        /* #BE3434 */
   --c-danger-soft: 250 228 226; /* #FAE4E2 */
   --c-warn: 180 118 47;         /* #B4762F */
   --c-warn-soft: 255 244 232;   /* #FFF4E8 */
-  --c-sage: 143 174 147;        /* #8FAE93 — rellenos */
   --c-success: 78 107 80;       /* #4E6B50 — texto y cifras */
   --c-success-soft: 228 237 229;/* #E4EDE5 */
 
@@ -57,11 +62,11 @@
      generosos y una sombra suave de dos capas —una línea fina que apoya la
      tarjeta y un halo ancho y muy tenue— que es lo que separa una interfaz
      actual de una plana. */
-  --r-card: 18px;
+  --r-card: 20px;
   --r-btn: 14px;
   --r-pill: 999px;
-  --sh-card: 0 1px 2px rgb(28 27 25 / 0.04), 0 10px 28px -14px rgb(28 27 25 / 0.14);
-  --sh-raise: 0 2px 6px rgb(28 27 25 / 0.06), 0 18px 40px -18px rgb(28 27 25 / 0.20);
+  --sh-card: 0 1px 2px rgb(31 27 22 / 0.04), 0 10px 28px -14px rgb(31 27 22 / 0.16);
+  --sh-raise: 0 2px 6px rgb(31 27 22 / 0.06), 0 18px 40px -18px rgb(31 27 22 / 0.22);
 }
 
 * {

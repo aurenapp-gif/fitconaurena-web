@@ -88,7 +88,7 @@ export default function MisTareas({
               className={`w-full flex items-start gap-3 py-3.5 text-left min-h-[56px] ${i ? "border-t border-line" : ""} ${guardando === t.id ? "opacity-60" : ""}`}
             >
               <span aria-hidden="true" className={`w-[24px] h-[24px] rounded-[7px] shrink-0 grid place-items-center mt-0.5 ${
-                ok ? "bg-sage text-white" : "border-2 border-line"}`}>
+                ok ? "bg-accent text-ink" : "border-2 border-line"}`}>
                 {ok && (
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
