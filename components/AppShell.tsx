@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
  * que es quien la ha comprobado en el servidor.
  */
 
-type Icono = "tareas" | "ejercicios" | "inicio" | "perfil" | "revisiones" | "avisos" | "mas" | "entreno" | "fitai" | "herramientas" | "agenda" | "contratos" | "clientas" | "panel" | "leads" | "contabilidad" | "analizador" | "equipo" | "recomienda" | "salir";
+type Icono = "tareas" | "ejercicios" | "inicio" | "perfil" | "revisiones" | "avisos" | "mas" | "entreno" | "formacion" | "fitai" | "herramientas" | "agenda" | "contratos" | "clientas" | "panel" | "leads" | "contabilidad" | "analizador" | "equipo" | "recomienda" | "salir";
 type Item = { href: string; label: string; icon: Icono; coach?: boolean };
 
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -32,6 +32,7 @@ const LINEA: Record<Icono, JSX.Element> = {
   avisos: <><path d="M6.4 13.6V9.2a5.6 5.6 0 0 1 11.2 0v4.4l1.7 2.2H4.7z" /><path d="M10 19.3a2 2 0 0 0 4 0" /></>,
   mas: <><circle cx="12" cy="12" r="8.7" /><circle cx="7.8" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle cx="16.2" cy="12" r="1.3" fill="currentColor" stroke="none" /></>,
   entreno: <><path d="M4.4 9.6v4.8M7.2 7.4v9.2M16.8 7.4v9.2M19.6 9.6v4.8M7.2 12h9.6" /></>,
+  formacion: <><rect x="2.8" y="4.8" width="18.4" height="14.4" rx="2.4" /><path d="m10.2 9.6 4.8 2.4-4.8 2.4z" /></>,
   tareas: <><rect x="4" y="4.5" width="16" height="16" rx="2.4" /><path d="m8.4 12.3 2.4 2.4 4.8-5.1" /></>,
   fitai: <><path d="M20.3 12.2c0 4-3.7 7.2-8.3 7.2-1 0-2-.15-2.9-.42L4.2 20.4l1.5-3.7A6.9 6.9 0 0 1 3.7 12.2c0-4 3.7-7.2 8.3-7.2s8.3 3.2 8.3 7.2z" /><path d="M8.6 12.1h.01M12 12.1h.01M15.4 12.1h.01" /></>,
   herramientas: <path d="M14.7 6.3a4 4 0 0 0 5 5L13 18l-3 3-4-4 3-3 6.7-6.7z" />,
@@ -54,6 +55,7 @@ const RELLENO: Partial<Record<Icono, JSX.Element>> = {
   perfil: <g fill="currentColor" stroke="none"><circle cx="12" cy="7.8" r="4.3" /><path d="M3.5 20.2c.6-4.2 4.2-6.7 8.5-6.7s7.9 2.5 8.5 6.7c.1.6-.4 1.1-1 1.1h-15c-.6 0-1.1-.5-1-1.1z" /></g>,
   revisiones: <><path fill="currentColor" stroke="none" d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v.5H19a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h1.5V4A1.5 1.5 0 0 1 8 2.5z" /><path d="m8.6 13.2 2.4 2.4 4.6-4.9" stroke="rgb(var(--c-surface))" strokeWidth="1.9" /></>,
   avisos: <g fill="currentColor" stroke="none"><path d="M12 2.8a6.2 6.2 0 0 0-6.2 6.2v4.6l-1.6 2.1c-.5.7 0 1.6.8 1.6h14c.8 0 1.3-.9.8-1.6l-1.6-2.1V9A6.2 6.2 0 0 0 12 2.8z" /><path d="M9.6 19.4a2.4 2.4 0 0 0 4.8 0z" /></g>,
+  formacion: <g stroke="none"><rect x="2.5" y="4.5" width="19" height="15" rx="2.7" fill="currentColor" /><path d="m10.1 9.3 5.3 2.7-5.3 2.7z" fill="rgb(var(--c-surface))" /></g>,
   mas: <g stroke="none"><circle cx="12" cy="12" r="9.5" fill="currentColor" /><circle cx="7.6" cy="12" r="1.4" fill="rgb(var(--c-surface))" /><circle cx="12" cy="12" r="1.4" fill="rgb(var(--c-surface))" /><circle cx="16.4" cy="12" r="1.4" fill="rgb(var(--c-surface))" /></g>,
 };
 
@@ -82,8 +84,21 @@ const PESTANAS: Item[] = [
   { href: "/miembros", label: "Inicio", icon: "inicio" },
   { href: "/miembros/perfil", label: "Mi plan", icon: "perfil" },
   { href: "/miembros/entreno", label: "Mi entreno", icon: "entreno" },
+  { href: "/miembros/formacion", label: "Formación", icon: "formacion" },
   { href: "/miembros/checkins", label: "Revisión", icon: "revisiones" },
 ];
+
+/*
+ * En la barra de una clienta caben cinco cosas y ahora hay cinco, así que el
+ * botón «Más» ya no le hace falta: lo único que había detrás eran los Avisos,
+ * que pasan a la campana de la cabecera. Un comunicado le llega al móvil como
+ * notificación; la campana es para volver a leerlo, y desde cualquier pantalla.
+ *
+ * A la coach sí le queda «Más», porque detrás tiene sus diez secciones. Para
+ * hacerle sitio, de las cinco de arriba se le quita «Mi entreno»: es la única
+ * que no es suya —ella no entrena aquí— y sigue en la hoja «Más».
+ */
+const SIN_ENTRENO = (i: Item) => i.href !== "/miembros/entreno";
 
 /*
  * Lo demás: en la barra lateral va todo seguido; en móvil, dentro de «Más».
@@ -141,8 +156,12 @@ export default function AppShell({ admin = false, ceo = true }: { admin?: boolea
     return () => document.removeEventListener("keydown", onKey);
   }, [masAbierto]);
 
-  const secundarias = admin ? [...deCoach, ...RESTO] : RESTO;
+  // La barra de abajo: cinco para ella, cuatro y «Más» para la coach.
+  const pestanas = admin ? PESTANAS.filter(SIN_ENTRENO) : PESTANAS;
+  const entrenoDeMas = admin ? PESTANAS.filter((i) => !SIN_ENTRENO(i)) : [];
+  const secundarias = admin ? [...entrenoDeMas, ...deCoach, ...RESTO] : [];
   const masActivo = secundarias.some((i) => activa(pathname, i.href));
+  const avisosActivo = activa(pathname, "/miembros/comunicados");
 
   const enlaceLateral = (i: Item) => {
     const on = activa(pathname, i.href);
@@ -185,10 +204,24 @@ export default function AppShell({ admin = false, ceo = true }: { admin?: boolea
         </a>
       </aside>
 
-      {/* MÓVIL: cabecera mínima con la marca */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 flex items-center px-5 bg-page/90 backdrop-blur">
-        <Link href="/miembros" className="font-bold text-[15px] tracking-tight text-ink">
+      {/*
+        MÓVIL: la marca y la campana de los avisos.
+
+        La campana no lleva número. Para ponerlo habría que saber cuántos
+        comunicados no ha abierto, y eso no se guarda: un «3» inventado es peor
+        que no poner nada. Lo que sí hace es estar en todas las pantallas.
+      */}
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 flex items-center gap-3 px-5 bg-page/90 backdrop-blur">
+        <Link href="/miembros" className="flex-1 font-bold text-[15px] tracking-tight text-ink">
           Programa <span className="text-brand">FITCON</span>
+        </Link>
+        <Link
+          href="/miembros/comunicados"
+          aria-label="Avisos"
+          aria-current={avisosActivo ? "page" : undefined}
+          className={`-mr-2 grid h-11 w-11 place-items-center rounded-full ${avisosActivo ? "text-brand" : "text-ink-muted"}`}
+        >
+          <Icono nombre="avisos" on={avisosActivo} tamano={23} />
         </Link>
       </header>
 
@@ -198,7 +231,7 @@ export default function AppShell({ admin = false, ceo = true }: { admin?: boolea
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 flex items-stretch px-1 pt-1.5 bg-surface/95 backdrop-blur border-t border-line"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
       >
-        {PESTANAS.map((i) => {
+        {pestanas.map((i) => {
           const on = activa(pathname, i.href);
           return (
             <Link
@@ -209,11 +242,12 @@ export default function AppShell({ admin = false, ceo = true }: { admin?: boolea
                 on ? "text-brand" : "text-ink-subtle"
               }`}
             >
-              <Icono nombre={i.icon} on={on} />
+              <Icono nombre={i.icon} on={on} tamano={24} />
               {i.label}
             </Link>
           );
         })}
+        {secundarias.length > 0 && (
         <button
           type="button"
           onClick={() => setMasAbierto((v) => !v)}
@@ -223,9 +257,10 @@ export default function AppShell({ admin = false, ceo = true }: { admin?: boolea
             masAbierto || masActivo ? "text-brand" : "text-ink-subtle"
           }`}
         >
-          <Icono nombre="mas" on={masAbierto || masActivo} />
+          <Icono nombre="mas" on={masAbierto || masActivo} tamano={24} />
           Más
         </button>
+        )}
       </nav>
 
       {/* MÓVIL: hoja «Más» */}

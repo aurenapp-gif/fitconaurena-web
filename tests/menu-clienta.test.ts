@@ -26,13 +26,27 @@ test("entrenar está en la barra, no escondido tras «Más»", () => {
   assert.doesNotMatch(resto, /href: "\/miembros\/entreno"/);
 });
 
-test("la barra son cuatro, y las cuatro son cosas que hace ella", () => {
-  // Con «Más» son cinco: el máximo que cabe sin apretujarse en un móvil.
+test("la barra son cinco, y las cinco son cosas que hace ella", () => {
+  /*
+   * Cinco es el máximo que cabe sin apretujarse en un móvil de 390 px, y
+   * ahora son cinco justas porque los Avisos se han ido a la campana de la
+   * cabecera: eran lo único que había detrás de «Más» para una clienta, y era
+   * lo único de la barra que no hace ella sino que recibe.
+   */
   const n = (pestanas.match(/href: "/g) ?? []).length;
-  assert.equal(n, 4, `la barra tiene ${n} y debería tener 4`);
-  for (const r of ["/miembros", "/miembros/perfil", "/miembros/entreno", "/miembros/checkins"]) {
+  assert.equal(n, 5, `la barra tiene ${n} y debería tener 5`);
+  for (const r of ["/miembros", "/miembros/perfil", "/miembros/entreno", "/miembros/formacion", "/miembros/checkins"]) {
     assert.ok(pestanas.includes(`href: "${r}"`), `falta ${r} en la barra`);
   }
+});
+
+test("a la coach se le quita «Mi entreno» para dejarle «Más»", () => {
+  // Ella tiene diez secciones detrás de «Más», así que necesita ese botón y
+  // solo le caben cuatro pestañas. La que sobra es la única que no es suya.
+  assert.match(shell, /const SIN_ENTRENO = \(i: Item\) => i\.href !== "\/miembros\/entreno";/);
+  assert.match(shell, /const pestanas = admin \? PESTANAS\.filter\(SIN_ENTRENO\) : PESTANAS;/);
+  // Y no se le pierde: sigue dentro de la hoja.
+  assert.match(shell, /secundarias = admin \? \[\.\.\.entrenoDeMas/);
 });
 
 test("no se le ofrece lo que no usa nadie", () => {
@@ -42,8 +56,19 @@ test("no se le ofrece lo que no usa nadie", () => {
   }
 });
 
-test("los avisos siguen alcanzables, dentro de «Más»", () => {
-  // Es lo único que no hace ella sino que recibe, y le llega al móvil como
-  // notificación: no necesita ir a buscarlo. Pero tiene que poder.
-  assert.match(resto, /href: "\/miembros\/comunicados"/);
+test("los avisos siguen alcanzables: campana en la cabecera", () => {
+  /*
+   * Es lo único que no hace ella sino que recibe, y le llega al móvil como
+   * notificación: no necesita ir a buscarlo. Pero tiene que poder, y desde
+   * cualquier pantalla —por eso la campana va en la cabecera y no en una
+   * pestaña, que es lo que ha dejado sitio a Formación.
+   */
+  assert.match(resto, /href: "\/miembros\/comunicados"/, "los avisos ya no están en la barra lateral");
+  assert.match(shell, /href="\/miembros\/comunicados"[\s\S]{0,120}aria-label="Avisos"/, "falta la campana de la cabecera");
+});
+
+test("la campana no promete un número que no sabemos", () => {
+  // No se guarda qué comunicados ha abierto, así que un «3» sería inventado.
+  const cabecera = shell.slice(shell.indexOf("MÓVIL: la marca"), shell.indexOf("MÓVIL: barra de pestañas"));
+  assert.doesNotMatch(cabecera, /\bbadge\b|sin leer|noLeidos/i);
 });
