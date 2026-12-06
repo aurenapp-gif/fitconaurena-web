@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
+  GRUPOS,
   PROFILE_FIELDS,
   REQUIRED_QUESTIONNAIRE,
   questionnaireComplete,
@@ -147,8 +148,16 @@ export default function ProfileForm({
             </>
           )}
         </p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {PROFILE_FIELDS.map((f) => (
+        {GRUPOS.map((grupo) => {
+          const campos = PROFILE_FIELDS.filter((f) => (f.grupo ?? GRUPOS[0]) === grupo);
+          if (campos.length === 0) return null;
+          return (
+            <section key={grupo} className="mb-7 last:mb-0">
+              <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-accent-ink mb-3 pb-2 border-b border-line">
+                {grupo}
+              </h4>
+              <div className="grid gap-4 sm:grid-cols-2">
+          {campos.map((f) => (
             <div key={f.id} className={f.type === "textarea" ? "sm:col-span-2" : ""}>
               <label className={`block mb-1 ${f.filas && f.filas > 2 ? "text-sm font-semibold text-ink" : "text-xs text-ink-muted"}`}>
                 {f.label}
@@ -189,7 +198,10 @@ export default function ProfileForm({
               ) : null}
             </div>
           ))}
-        </div>
+              </div>
+            </section>
+          );
+        })}
         {sent ? (
           <div className="mt-5 rounded-xl border border-brand/40 bg-brand/5 px-4 py-3">
             <p className="text-sm font-bold text-brand">✓ Cuestionario enviado</p>
