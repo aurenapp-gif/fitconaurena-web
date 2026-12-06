@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { GRUPOS, PROFILE_FIELDS, REQUIRED_QUESTIONNAIRE, sanitizeQuestionnaire } from "../lib/profile";
 import { ANEXO_SALUD_FIELDS } from "../lib/contract";
 import { leerAnexo } from "../lib/anexo-salud";
+import { buscaPerderGrasa } from "../lib/analisis";
 
 const raizRepo = join(import.meta.dirname ?? ".", "..");
 
@@ -133,4 +134,93 @@ test("la ficha de la clienta no edita el anexo", () => {
   assert.ok(i > 0, "no encuentro el bloque del anexo en la ficha");
   const bloque = ficha.slice(i, ficha.indexOf("{/* Cuestionario */}", i));
   assert.doesNotMatch(bloque, /<(input|select|textarea)\b/, "el anexo se está editando desde la ficha");
+});
+
+/*
+ * ─── Lo contestan escribiendo, no eligiendo ───────────────────────────────
+ *
+ * Una lista cerrada solo recoge lo que a nosotros se nos ocurrió poner.
+ * «Activa», «3-4» o «Casa» caben en una casilla y no sirven para cuadrar
+ * nada: lo que cambia un plan es que trabaja a turnos, que solo tiene dos
+ * mancuernas de 5 kg o que el brócoli le sienta mal.
+ */
+
+test("ninguna pregunta se contesta eligiendo de una lista", () => {
+  const permitidos = new Set(["number", "text", "textarea", "date"]);
+  for (const f of PROFILE_FIELDS) {
+    assert.ok(permitidos.has(f.type), `«${f.id}» se contesta con una lista cerrada (${f.type})`);
+  }
+  // Y que no se cuele un desplegable a mano en el formulario.
+  const form = readFileSync(join(raizRepo, "components/ProfileForm.tsx"), "utf8");
+  assert.doesNotMatch(form, /<select\b/, "hay un desplegable en el cuestionario");
+});
+
+test("cada hueco que se escribe lleva un ejemplo delante", () => {
+  /*
+   * Sin ejemplo, a «¿Dónde entrenas?» se contesta «casa» y el plan se escribe
+   * a ciegas. El ejemplo no repite el enunciado: marca el nivel de detalle.
+   * `notas` es la excepción a propósito: su hint ya es la lista de ideas, y un
+   * ejemplo de ocho líneas en gris ahí dentro agobia más que ayuda.
+   */
+  const sinEjemplo = PROFILE_FIELDS
+    .filter((f) => f.type === "text" || f.type === "textarea")
+    .filter((f) => f.id !== "notas")
+    .filter((f) => (f.ejemplo ?? "").trim() === "")
+    .map((f) => f.id);
+  assert.deepEqual(sinEjemplo, [], `estos huecos no tienen ejemplo: ${sinEjemplo.join(", ")}`);
+
+  for (const f of PROFILE_FIELDS) {
+    if (!f.ejemplo) continue;
+    assert.notEqual(f.ejemplo.trim(), f.label.trim(), `el ejemplo de «${f.id}» repite el enunciado`);
+    assert.ok(f.ejemplo.length <= (f.limite ?? 1000), `el ejemplo de «${f.id}» no cabe en su propio hueco`);
+  }
+});
+
+test("el formulario pinta el ejemplo dentro del hueco", () => {
+  // Si el ejemplo se queda en lib/profile.ts y no llega al input, no existe.
+  const form = readFileSync(join(raizRepo, "components/ProfileForm.tsx"), "utf8");
+  const veces = form.match(/placeholder=\{f\.ejemplo\}/g) ?? [];
+  assert.equal(veces.length, 2, "el ejemplo tiene que ir en el textarea Y en el input de una línea");
+});
+
+test("lo que ya habían contestado sigue valiendo", () => {
+  /*
+   * Las 52 clientas que rellenaron el cuestionario cuando era de listas
+   * tienen guardado «Perder grasa», «Casa», «3-4»… Son texto, así que
+   * sobreviven al cambio de tipo sin tocar la base de datos, y el análisis
+   * tiene que seguir reconociéndolos.
+   */
+  const antiguo = sanitizeQuestionnaire({ objetivo: "Perder grasa", lugar_entreno: "Casa", dias_entreno: "3-4" });
+  assert.equal(antiguo.objetivo, "Perder grasa");
+  assert.equal(antiguo.lugar_entreno, "Casa");
+  assert.equal(antiguo.dias_entreno, "3-4");
+
+  assert.equal(buscaPerderGrasa("Perder grasa"), true, "ya no reconoce la respuesta de antes");
+  assert.equal(
+    buscaPerderGrasa("Quiero quitarme la grasa de la barriga sin perder fuerza"),
+    true,
+    "no reconoce el objetivo escrito a mano",
+  );
+  assert.equal(buscaPerderGrasa("Ganar músculo en las piernas"), false);
+  assert.equal(buscaPerderGrasa(null), false);
+});
+
+test("el ejemplo cabe dentro de su propio hueco", () => {
+  /*
+   * Un ejemplo más largo que su cuadro se corta a media palabra —se lee «15
+   * min entre semana; los domingos cocino para toda la se»— y parece un fallo.
+   * El cuestionario se rellena casi siempre en el móvil: en 390 px entran unos
+   * 38 caracteres por línea. De ahí el presupuesto de cada tipo de hueco. Si
+   * un ejemplo no cabe, o se recorta o la pregunta pide más filas; alargar el
+   * cuadro es gratis, un ejemplo cortado por la mitad no.
+   */
+  const CARACTERES_POR_LINEA = 36;
+  const malos: string[] = [];
+  for (const f of PROFILE_FIELDS) {
+    if (!f.ejemplo || f.type === "number") continue;
+    const lineas = f.type === "textarea" ? f.filas ?? 2 : 1;
+    const cabe = lineas * CARACTERES_POR_LINEA;
+    if (f.ejemplo.length > cabe) malos.push(`${f.id} (${f.ejemplo.length} > ${cabe})`);
+  }
+  assert.deepEqual(malos, [], `estos ejemplos se cortan en pantalla: ${malos.join(", ")}`);
 });
