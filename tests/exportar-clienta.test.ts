@@ -128,3 +128,28 @@ test("la ruta de exportación comprueba quién la llama", () => {
   // Sin clave de API: se entra con la sesión del navegador y nada más.
   assert.doesNotMatch(ruta, /process\.env\.[A-Z_]*API_KEY/, "la ruta acepta una clave de API");
 });
+
+test("el de TODAS se baja desde arriba, no al final de la lista", () => {
+  /*
+   * Estaba debajo de la lista de clientas. Con setenta y tantas filas eso son
+   * dos pantallas de scroll: la opción existía pero no estaba disponible, que
+   * no es lo mismo. Va donde se buscan las acciones de la página.
+   */
+  const lista = readFileSync(join(raizRepo, "app/miembros/clientas/page.tsx"), "utf8");
+  const exportar = lista.indexOf("<ExportarExpedientes />");
+  const filas = lista.indexOf("<ClientasLista");
+  assert.ok(exportar > 0, "no se puede bajar el expediente de todas desde la lista");
+  assert.ok(filas > 0, "no está la lista de clientas");
+  assert.ok(exportar < filas, "el botón de bajar los expedientes está debajo de la lista");
+});
+
+test("hay dos puertas: el de todas y el de una", () => {
+  // Sin email, la ruta devuelve todas; con email, solo esa. Las dos pantallas
+  // usan el mismo componente y la misma ruta.
+  const lista = readFileSync(join(raizRepo, "app/miembros/clientas/page.tsx"), "utf8");
+  const ficha = readFileSync(join(raizRepo, "app/miembros/clientas/[email]/page.tsx"), "utf8");
+  assert.match(lista, /<ExportarExpedientes \/>/, "falta el de todas");
+  assert.match(ficha, /<ExportarExpedientes email=\{member\} \/>/, "falta el de una clienta");
+  const ruta = readFileSync(join(raizRepo, "app/api/miembros/clientas/exportar/route.ts"), "utf8");
+  assert.match(ruta, /sin `email`, todas/, "la ruta ya no documenta el caso de todas");
+});

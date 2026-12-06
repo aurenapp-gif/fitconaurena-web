@@ -155,6 +155,18 @@ export default async function ClientasPage() {
             </div>
           </div>
 
+          {/*
+            Bajar los expedientes va ARRIBA, no al final. Estaba debajo de la
+            lista y con setenta y tantas clientas eso son dos pantallas de
+            scroll: puesto ahí, la opción existe pero no está disponible.
+            Es una acción de toda la página, como dar de alta.
+          */}
+          {members.length > 0 && (
+            <div className="mb-6">
+              <ExportarExpedientes />
+            </div>
+          )}
+
           {/* Dar de alta es decisión de negocio: solo el CEO. */}
           {esCeo && <AddClient contracts={contractTpls} hasAnexo={hasAnexo} />}
 
@@ -166,11 +178,6 @@ export default async function ClientasPage() {
             <ClientasLista filas={filas} />
           )}
 
-          {members.length > 0 && (
-            <div className="mt-8">
-              <ExportarExpedientes />
-            </div>
-          )}
         </div>
       </main>
     </>
