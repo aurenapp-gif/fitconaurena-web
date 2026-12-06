@@ -32,6 +32,7 @@ import { ACTIONS } from "@/lib/activity";
 import { sbSelect, sbSignedUrl, isMissingTable } from "@/lib/supabase";
 import { CONTRACT_BUCKET, type ContractTemplate, type ContractSignature, type ContractAssignment } from "@/lib/contract";
 import { leerAnexo } from "@/lib/anexo-salud";
+import ExportarExpedientes from "@/components/ExportarExpedientes";
 import { servicePct } from "@/lib/company";
 import { faseEnCurso, SETUP_SQL as ESTRATEGIA_SQL, type Fase } from "@/lib/estrategia";
 import { detectarMacros } from "@/lib/nutricion";
@@ -883,6 +884,10 @@ export default async function ClientaPage({ params }: { params: { email: string 
                 })}
               </div>
             )}
+          </div>
+
+          <div className="mt-6">
+            <ExportarExpedientes email={member} />
           </div>
 
           {/* Zona de eliminación. Solo el CEO. */}

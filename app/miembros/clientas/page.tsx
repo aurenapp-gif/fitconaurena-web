@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import AppShell from "@/components/AppShell";
 import AddClient from "@/components/AddClient";
 import ClientasLista, { type FilaClienta } from "@/components/ClientasLista";
+import ExportarExpedientes from "@/components/ExportarExpedientes";
 import RenovacionesPendientes, { type FilaRenovacion } from "@/components/RenovacionesPendientes";
 import { SESSION_COOKIE, verifySession, isAdmin, getMembers } from "@/lib/members";
 import { renewalInfo } from "@/lib/profile";
@@ -163,6 +164,12 @@ export default async function ClientasPage() {
             <p className="text-ink-muted">Aún no tienes clientas dadas de alta (grupo &quot;Miembros&quot; en MailerLite).</p>
           ) : (
             <ClientasLista filas={filas} />
+          )}
+
+          {members.length > 0 && (
+            <div className="mt-8">
+              <ExportarExpedientes />
+            </div>
           )}
         </div>
       </main>
