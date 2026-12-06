@@ -17,7 +17,9 @@ import { join } from "node:path";
 
 const shell = readFileSync(join(import.meta.dirname ?? ".", "..", "components/AppShell.tsx"), "utf8");
 const pestanas = shell.slice(shell.indexOf("const PESTANAS"), shell.indexOf("const RESTO"));
-const resto = shell.slice(shell.indexOf("const RESTO"), shell.indexOf("const COACH"));
+// Hasta donde empieza lo de la coach, que ahora va agrupado y nombra los
+// mismos destinos: sin este corte, lo suyo contaría como «lo de ella».
+const resto = shell.slice(shell.indexOf("const RESTO"), shell.indexOf("type ItemCoach ="));
 
 test("entrenar está en la barra, no escondido tras «Más»", () => {
   // Abren el plan 859 veces al mes y entrenan 37. Lo que hacen a diario
@@ -42,11 +44,14 @@ test("la barra son cinco, y las cinco son cosas que hace ella", () => {
 
 test("a la coach se le quita «Mi entreno» para dejarle «Más»", () => {
   // Ella tiene diez secciones detrás de «Más», así que necesita ese botón y
-  // solo le caben cuatro pestañas. La que sobra es la única que no es suya.
+  // solo le caben cuatro pestañas. La que sobra es la única que no es suya:
+  // no entrena aquí.
   assert.match(shell, /const SIN_ENTRENO = \(i: Item\) => i\.href !== "\/miembros\/entreno";/);
   assert.match(shell, /const pestanas = admin \? PESTANAS\.filter\(SIN_ENTRENO\) : PESTANAS;/);
-  // Y no se le pierde: sigue dentro de la hoja.
-  assert.match(shell, /secundarias = admin \? \[\.\.\.entrenoDeMas/);
+  // Y no se le pierde: está en su grupo «Tuyo», que sale en la hoja y en la
+  // barra de escritorio.
+  const coach = shell.slice(shell.indexOf("const GRUPOS_COACH"), shell.indexOf("/** Las mismas entradas"));
+  assert.match(coach, /href: "\/miembros\/entreno"/);
 });
 
 test("no se le ofrece lo que no usa nadie", () => {
