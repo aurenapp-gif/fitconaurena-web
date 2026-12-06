@@ -10,29 +10,94 @@ export type Field = {
   filas?: number;
   /** Tope de caracteres. Por omisión, 1.000. */
   limite?: number;
+  /** Apartado bajo el que se agrupa en el formulario y en la ficha. */
+  grupo?: Grupo;
 };
 
+/**
+ * Los apartados del cuestionario, en el orden en que se preguntan.
+ *
+ * El cuestionario pasó de 16 a 28 preguntas para que la IA pueda cuadrar una
+ * pauta de alimentación sin inventarse nada. Veintiocho casillas seguidas son
+ * un muro y la gente lo abandona a la mitad; repartidas en seis apartados con
+ * su título, se contestan. Ninguna de las nuevas es obligatoria: quien solo
+ * quiera entregar lo mínimo sigue pudiendo.
+ */
+export const GRUPOS = [
+  "Sobre ti",
+  "Tu día a día",
+  "Entrenamiento",
+  "Tu alimentación",
+  "Salud",
+  "Lo que no te he preguntado",
+] as const;
+export type Grupo = (typeof GRUPOS)[number];
+
 export const PROFILE_FIELDS: Field[] = [
+  // ─── Sobre ti ────────────────────────────────────────────────────────────
   {
     id: "fecha_nacimiento",
     label: "Fecha de nacimiento",
     type: "date",
+    grupo: "Sobre ti",
     hint: "Con la fecha exacta tu coach puede ajustar mejor tu plan que con la edad a secas.",
   },
-  { id: "altura", label: "Altura (cm)", type: "number" },
-  { id: "peso_actual", label: "Peso actual (kg) — opcional", type: "number" },
-  { id: "peso_objetivo", label: "Peso objetivo (kg) — opcional", type: "number" },
-  { id: "objetivo", label: "Objetivo principal", type: "select", options: ["Perder grasa", "Tonificar", "Ganar músculo", "Salud y hábitos"] },
-  { id: "nivel_actividad", label: "Nivel de actividad diaria", type: "select", options: ["Sedentaria", "Ligera", "Activa", "Muy activa"] },
-  { id: "pasos_dia", label: "Pasos diarios de media", type: "number" },
-  { id: "dias_entreno", label: "Días que puedes entrenar por semana", type: "select", options: ["1-2", "3-4", "5-6"] },
-  { id: "lugar_entreno", label: "¿Dónde entrenas?", type: "select", options: ["Casa", "Gimnasio", "Ambos"] },
-  { id: "experiencia", label: "Experiencia entrenando", type: "select", options: ["Principiante", "Intermedia", "Avanzada"] },
-  { id: "comidas_dia", label: "Comidas al día que prefieres", type: "select", options: ["3", "4", "5"] },
-  { id: "lesiones", label: "Lesiones o limitaciones", type: "textarea" },
-  { id: "alergias", label: "Alergias o intolerancias", type: "textarea" },
-  { id: "alimentos_evitar", label: "Alimentos que no te gustan o quieres evitar", type: "textarea" },
-  { id: "ciclo", label: "Ciclo menstrual", type: "select", options: ["Regular", "Irregular", "No aplica"] },
+  { id: "altura", label: "Altura (cm)", type: "number", grupo: "Sobre ti" },
+  {
+    id: "peso_actual", label: "Peso actual (kg) — opcional", type: "number", grupo: "Sobre ti",
+    hint: "No es obligatorio. Si prefieres no pesarte, tu plan se hace igual con medidas y fotos.",
+  },
+  { id: "peso_objetivo", label: "Peso objetivo (kg) — opcional", type: "number", grupo: "Sobre ti" },
+  { id: "objetivo", label: "Objetivo principal", type: "select", grupo: "Sobre ti", options: ["Perder grasa", "Tonificar", "Ganar músculo", "Salud y hábitos"] },
+
+  // ─── Tu día a día ────────────────────────────────────────────────────────
+  { id: "nivel_actividad", label: "Nivel de actividad diaria", type: "select", grupo: "Tu día a día", options: ["Sedentaria", "Ligera", "Activa", "Muy activa"] },
+  { id: "pasos_dia", label: "Pasos diarios de media", type: "number", grupo: "Tu día a día" },
+  {
+    id: "trabajo", label: "¿Cómo es tu trabajo?", type: "select", grupo: "Tu día a día",
+    options: ["Sentada casi todo el día", "De pie casi todo el día", "Trabajo físico", "Turnos rotativos", "No trabajo ahora mismo"],
+    hint: "Quien trabaja a turnos no come a las mismas horas, y eso cambia el reparto del día.",
+  },
+  { id: "sueno_horas", label: "¿Cuánto duermes de media?", type: "select", grupo: "Tu día a día", options: ["Menos de 6 h", "Entre 6 y 7 h", "Entre 7 y 8 h", "Más de 8 h"] },
+
+  // ─── Entrenamiento ───────────────────────────────────────────────────────
+  { id: "dias_entreno", label: "Días que puedes entrenar por semana", type: "select", grupo: "Entrenamiento", options: ["1-2", "3-4", "5-6"] },
+  { id: "lugar_entreno", label: "¿Dónde entrenas?", type: "select", grupo: "Entrenamiento", options: ["Casa", "Gimnasio", "Ambos"] },
+  { id: "experiencia", label: "Experiencia entrenando", type: "select", grupo: "Entrenamiento", options: ["Principiante", "Intermedia", "Avanzada"] },
+  { id: "lesiones", label: "Lesiones o limitaciones", type: "textarea", grupo: "Entrenamiento" },
+
+  // ─── Tu alimentación ─────────────────────────────────────────────────────
+  { id: "comidas_dia", label: "Comidas al día que prefieres", type: "select", grupo: "Tu alimentación", options: ["3", "4", "5"] },
+  {
+    id: "horario_comidas", label: "¿A qué horas comes de verdad?", type: "text", grupo: "Tu alimentación",
+    hint: "Las de verdad, no las ideales. Por ejemplo: «desayuno a las 10, como a las 15:30, ceno a las 22».",
+  },
+  {
+    id: "tipo_dieta", label: "¿Comes de todo?", type: "select", grupo: "Tu alimentación",
+    options: ["Como de todo", "Vegetariana", "Vegana", "Sin gluten", "Sin lactosa", "Otra (la explico abajo)"],
+  },
+  {
+    id: "alimentos_base", label: "Alimentos que te gustan y comerías cada semana", type: "textarea", grupo: "Tu alimentación", filas: 3,
+    hint: "Esto es lo que más cambia tu pauta. Un plan hecho con lo que ya te gusta se cumple; uno hecho con lo que «deberías» comer, no.",
+  },
+  { id: "alimentos_evitar", label: "Alimentos que no te gustan o quieres evitar", type: "textarea", grupo: "Tu alimentación" },
+  { id: "alergias", label: "Alergias o intolerancias", type: "textarea", grupo: "Tu alimentación" },
+  { id: "comidas_fuera", label: "¿Cuántas veces comes fuera de casa a la semana?", type: "select", grupo: "Tu alimentación", options: ["Ninguna", "1-2", "3-5", "Casi siempre"] },
+  { id: "cocina_tiempo", label: "¿Cuánto tiempo tienes para cocinar?", type: "select", grupo: "Tu alimentación", options: ["Menos de 15 min", "Entre 15 y 30 min", "Más de 30 min", "Me cocinan a mí"] },
+  { id: "agua_dia", label: "Agua al día (litros aprox.)", type: "number", grupo: "Tu alimentación" },
+  { id: "alcohol", label: "¿Bebes alcohol?", type: "select", grupo: "Tu alimentación", options: ["Nada", "Alguna vez al mes", "1-2 veces por semana", "Casi a diario"] },
+  {
+    id: "suplementos", label: "Suplementos que tomas ahora", type: "textarea", grupo: "Tu alimentación",
+    hint: "Proteína, creatina, vitaminas, hierro… y la dosis si la sabes.",
+  },
+  {
+    id: "dietas_antes", label: "¿Qué has probado antes y qué pasó?", type: "textarea", grupo: "Tu alimentación", filas: 3,
+    hint: "Saber qué no te funcionó evita que te lo vuelva a mandar.",
+  },
+
+  // ─── Salud ───────────────────────────────────────────────────────────────
+  { id: "ciclo", label: "Ciclo menstrual", type: "select", grupo: "Salud", options: ["Regular", "Irregular", "No aplica"] },
+
   /*
    * El cajón grande, y a propósito el último.
    *
@@ -46,15 +111,17 @@ export const PROFILE_FIELDS: Field[] = [
     id: "notas",
     label: "Cuéntame todo lo que necesito saber y no te he preguntado",
     type: "textarea",
+    grupo: "Lo que no te he preguntado",
     filas: 8,
     limite: 4000,
     hint:
       "Escribe con toda la libertad del mundo y sin prisa: si hay algún alimento que te sienta mal, "
-      + "si no tienes hambre por la mañana o te entra de noche, a qué hora comes de verdad, si trabajas "
-      + "a turnos, si duermes mal, si hay un ejercicio que no soportas, qué has probado antes y no te "
-      + "funcionó… Cuanto más me cuentes, más fino va tu plan. Puedes volver a editarlo cuando quieras.",
+      + "si no tienes hambre por la mañana o te entra de noche, si hay un ejercicio que no soportas, "
+      + "si estás pasando una mala racha… Cuanto más me cuentes, más fino va tu plan. Puedes volver a "
+      + "editarlo cuando quieras.",
   },
 ];
+
 
 export type Questionnaire = Record<string, string>;
 

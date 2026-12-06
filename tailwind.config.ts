@@ -43,8 +43,13 @@ const config: Config = {
         danger: { DEFAULT: t("--c-danger"), soft: t("--c-danger-soft") },
         warn: { DEFAULT: t("--c-warn"), soft: t("--c-warn-soft") },
         success: { DEFAULT: t("--c-success"), soft: t("--c-success-soft") },
-        // El salvia de los rellenos. Ver el comentario de globals.css.
-        sage: t("--c-sage"),
+        // El amarillo de los rellenos. Ver el comentario de globals.css:
+        // encima del amarillo el texto va en `ink`, nunca en blanco.
+        accent: {
+          DEFAULT: t("--c-accent"),
+          ink: t("--c-accent-ink"),
+          soft: t("--c-accent-soft"),
+        },
       },
       fontFamily: {
         sans: ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
@@ -58,9 +63,9 @@ const config: Config = {
       boxShadow: {
         // Sombra suave para tarjetas elevadas (hojas, menús). Las tarjetas
         // normales van con borde, no con sombra.
-        card: "0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.08)",
+        card: "0 1px 2px rgba(31, 27, 22, 0.05), 0 8px 24px rgba(31, 27, 22, 0.08)",
         // Realce del botón de marca al pasar por encima.
-        "brand-glow": "0 8px 24px rgba(28, 160, 227, 0.28)",
+        "brand-glow": "0 8px 24px rgba(214, 46, 99, 0.28)",
       },
       animation: {
         "fade-up": "fadeUp 0.5s ease forwards",

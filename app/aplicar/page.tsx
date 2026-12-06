@@ -24,7 +24,7 @@ export default function AplicarPage() {
         {/* Glow */}
         <div
           className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] rounded-full blur-[120px] opacity-10 pointer-events-none"
-          style={{ background: "radial-gradient(circle, #1CA0E3 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgb(var(--c-brand)) 0%, transparent 70%)" }}
         />
 
         <div className="container-narrow relative z-10 py-16 md:py-24">
@@ -49,7 +49,7 @@ export default function AplicarPage() {
           </div>
 
           {/* Franja de marca: método + garantía */}
-          <div className="rounded-2xl bg-brand text-white text-center px-6 py-6 md:py-7 mb-12 max-w-xl mx-auto shadow-[0_8px_40px_rgba(28,160,227,0.25)]">
+          <div className="rounded-2xl bg-brand text-white text-center px-6 py-6 md:py-7 mb-12 max-w-xl mx-auto shadow-brand-glow">
             <p className="font-black leading-tight mb-3" style={{ fontSize: "clamp(1.15rem, 3vw, 1.7rem)" }}>
               Con el método Fit con Aurena
             </p>
@@ -101,7 +101,7 @@ export default function AplicarPage() {
           <SuccessCarousel images={casos} />
 
           {/* "Esto es para ti si…" (debajo de las fotos) */}
-          <div className="rounded-2xl bg-brand text-white px-6 py-7 md:px-10 md:py-9 mt-14 max-w-xl mx-auto shadow-[0_8px_40px_rgba(28,160,227,0.25)]">
+          <div className="rounded-2xl bg-brand text-white px-6 py-7 md:px-10 md:py-9 mt-14 max-w-xl mx-auto shadow-brand-glow">
             <p className="font-black text-center mb-5" style={{ fontSize: "clamp(1.2rem, 3vw, 1.7rem)" }}>
               Esto es para ti si…
             </p>

@@ -116,7 +116,7 @@ export default function ObjetivoDelMes({
       <div className="relative h-3 rounded-full bg-surface-2" role="img"
         aria-label={`${pct} por ciento del objetivo de ${etiqueta}${anterior > 0 ? `, y el mes anterior quedó en el ${pctAnterior} por ciento` : ""}`}>
         <div className="absolute inset-0 rounded-full overflow-hidden">
-          <div className={`h-full rounded-full transition-all ${llegado ? "bg-success" : superaAnterior ? "bg-sage" : "bg-brand"}`}
+          <div className={`h-full rounded-full transition-all ${llegado ? "bg-success" : superaAnterior ? "bg-accent" : "bg-brand"}`}
             style={{ width: `${Math.max(pct, facturado > 0 ? 2 : 0)}%` }} />
         </div>
         {anterior > 0 && pctAnterior < 100 && (

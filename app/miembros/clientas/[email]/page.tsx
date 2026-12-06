@@ -25,12 +25,14 @@ import MapaEstrategia from "@/components/MapaEstrategia";
 import { SESSION_COOKIE, verifySession, isAdmin } from "@/lib/members";
 import { callDay, DEFAULT_TITLE, SETUP_SQL as CALLS_SQL, type MemberCall } from "@/lib/llamadas";
 import { type Supplement } from "@/lib/suplementos";
-import { PROFILE_FIELDS, renewalInfo, serviceEndInfo, SERVICE_MONTHS, edadDe, fechaLarga, type Questionnaire } from "@/lib/profile";
+import { GRUPOS, PROFILE_FIELDS, renewalInfo, serviceEndInfo, SERVICE_MONTHS, edadDe, fechaLarga, type Questionnaire } from "@/lib/profile";
 import { isValidEmail, normalizeEmail } from "@/lib/email";
 import { puedeGestionarClientas } from "@/lib/equipo";
 import { ACTIONS } from "@/lib/activity";
 import { sbSelect, sbSignedUrl, isMissingTable } from "@/lib/supabase";
 import { CONTRACT_BUCKET, type ContractTemplate, type ContractSignature, type ContractAssignment } from "@/lib/contract";
+import { leerAnexo } from "@/lib/anexo-salud";
+import ExportarExpedientes from "@/components/ExportarExpedientes";
 import { servicePct } from "@/lib/company";
 import { faseEnCurso, SETUP_SQL as ESTRATEGIA_SQL, type Fase } from "@/lib/estrategia";
 import { detectarMacros } from "@/lib/nutricion";
@@ -332,6 +334,18 @@ export default async function ClientaPage({ params }: { params: { email: string 
     url: signedPdfUrls[i],
   }));
   const pendientes = assignments.filter((a) => a.status === "pendiente");
+
+  /*
+   * Lo que contestó en el anexo de salud.
+   *
+   * `mySignatures` viene ordenado por fecha descendente, así que la primera
+   * firma de tipo anexo es la vigente: si lo firmó dos veces (se reasignó,
+   * cambió algo), manda la última.
+   */
+  const firmaAnexo = mySignatures.find(
+    (f) => f.template_id && tplById.get(f.template_id)?.kind === "anexo_salud",
+  );
+  const anexo = firmaAnexo ? leerAnexo(firmaAnexo.field_values, firmaAnexo.signed_at) : null;
 
   // Entrenamiento: progresión de la última revisión con ejercicios frente a la
   // anterior, con los mismos números que ve ella.
@@ -797,25 +811,83 @@ export default async function ClientaPage({ params }: { params: { email: string 
             )}
           </div>
 
+          {/* Salud declarada en el anexo. Se LEE de la firma, no se copia:
+              el documento firmado es el que vale y no se toca desde aquí.
+              Lo ve quien gestiona clientas, igual que el cuestionario (que ya
+              lleva lesiones y alergias); el DNI y el domicilio siguen siendo
+              solo del CEO, arriba. */}
+          {anexo && (
+            <div className="card-dark p-6 !transform-none mb-6">
+              <div className="flex items-center justify-between gap-3 flex-wrap mb-1">
+                <h2 className="font-bold text-ink">Salud declarada en el anexo</h2>
+                {anexo.avisos > 0 ? (
+                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-warn-soft text-warn">
+                    {anexo.avisos} respuesta{anexo.avisos === 1 ? "" : "s"} que mirar
+                  </span>
+                ) : (
+                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-success-soft text-success">
+                    Cribado sin incidencias
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-ink-subtle mb-4">
+                Lo que firmó el {fmtDate(anexo.firmadoEl)}. Para cambiarlo hay que volver a firmar el anexo:
+                aquí no se edita.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {anexo.respuestas.map((r) => (
+                  <div
+                    key={r.key}
+                    className={`${r.ancho ? "sm:col-span-2" : ""} ${
+                      r.aviso ? "rounded-lg bg-warn-soft px-3 py-2 -mx-1" : ""
+                    }`}
+                  >
+                    <p className="text-xs text-ink-subtle">{r.label}</p>
+                    <p className={`text-sm whitespace-pre-wrap ${r.aviso ? "font-bold text-warn" : "text-ink"}`}>
+                      {r.valor}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Cuestionario */}
           <div className="card-dark p-6 !transform-none">
             <h2 className="font-bold text-ink mb-4">Cuestionario</h2>
             {Object.keys(q).length === 0 ? (
               <p className="text-sm text-ink-subtle">La clienta aún no ha rellenado su cuestionario.</p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {PROFILE_FIELDS.map((f) => (
-                  <div key={f.id} className={f.filas && f.filas > 2 ? "sm:col-span-2" : ""}>
-                    <p className="text-xs text-ink-subtle">{f.label}</p>
-                    {f.id === "fecha_nacimiento" ? (
-                      <p className="text-sm text-ink">{nacimientoTexto(q)}</p>
-                    ) : (
-                      <p className="text-sm text-ink whitespace-pre-wrap">{q[f.id] || "—"}</p>
-                    )}
-                  </div>
-                ))}
+              <div className="flex flex-col gap-5">
+                {GRUPOS.map((grupo) => {
+                  const campos = PROFILE_FIELDS.filter((f) => (f.grupo ?? GRUPOS[0]) === grupo);
+                  if (campos.length === 0) return null;
+                  return (
+                    <section key={grupo}>
+                      <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-accent-ink mb-2 pb-1.5 border-b border-line">
+                        {grupo}
+                      </h3>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {campos.map((f) => (
+                          <div key={f.id} className={f.filas && f.filas > 2 ? "sm:col-span-2" : ""}>
+                            <p className="text-xs text-ink-subtle">{f.label}</p>
+                            {f.id === "fecha_nacimiento" ? (
+                              <p className="text-sm text-ink">{nacimientoTexto(q)}</p>
+                            ) : (
+                              <p className="text-sm text-ink whitespace-pre-wrap">{q[f.id] || "—"}</p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
               </div>
             )}
+          </div>
+
+          <div className="mt-6">
+            <ExportarExpedientes email={member} />
           </div>
 
           {/* Zona de eliminación. Solo el CEO. */}

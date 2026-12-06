@@ -21,8 +21,17 @@
   --line: #22252d;
   --text: #f4f5f7;
   --muted: #9097a3;
-  --blue: #4f9be8;
-  --blue-deep: #2f78c9;
+  /*
+   * El rosa de la marca, en dos tonos, porque hacen trabajos distintos sobre
+   * fondo negro:
+   *  · --marca es el rosa VIVO: el acento del logo, el aro de foco, los
+   *    halos. Da 6,8:1 sobre el negro de esta pantalla.
+   *  · --marca-honda es el del BOTÓN, porque el botón lleva texto blanco
+   *    encima y el rosa vivo solo daría 2,9:1 (el azul que había antes tenía
+   *    exactamente el mismo problema). Este da 4,7:1 y sí se lee.
+   */
+  --marca: #ff5c8a;
+  --marca-honda: #d62e63;
 
   position: relative;
   min-height: 100dvh;
@@ -60,7 +69,7 @@
   width: 720px;
   height: 720px;
   transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgba(79, 155, 232, 0.16), transparent 62%);
+  background: radial-gradient(circle, rgba(255, 92, 138, 0.16), transparent 62%);
   pointer-events: none;
 }
 
@@ -86,7 +95,7 @@
   font-size: 17px;
   letter-spacing: -0.02em;
 }
-.marca span { color: var(--blue); }
+.marca span { color: var(--marca); }
 
 .ayuda {
   font-size: 13px;
@@ -134,12 +143,12 @@
    rotulador; sin él parecen un `mark` de Wikipedia. */
 .chip {
   display: inline-block;
-  background: var(--blue);
+  background: var(--marca);
   color: #fff;
   padding: 0.02em 0.2em 0.1em;
   margin: 0.06em 0.02em;
   border-radius: 0.18em;
-  box-shadow: 0 0 0 0.07em rgba(79, 155, 232, 0.25), 0 10px 40px rgba(79, 155, 232, 0.35);
+  box-shadow: 0 0 0 0.07em rgba(255, 92, 138, 0.25), 0 10px 40px rgba(255, 92, 138, 0.35);
   transform: rotate(-1.5deg);
 }
 .chipB { transform: rotate(1.2deg); }
@@ -191,8 +200,8 @@
 }
 .campo::placeholder { color: #5b616c; }
 .campo:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 4px rgba(79, 155, 232, 0.18);
+  border-color: var(--marca);
+  box-shadow: 0 0 0 4px rgba(255, 92, 138, 0.18);
 }
 
 /* El código de la app: seis cifras separadas y centradas. */
@@ -210,7 +219,7 @@
   font-size: 16px;
   font-weight: 600;
   color: #fff;
-  background: var(--blue);
+  background: var(--marca-honda);
   border: 0;
   border-radius: 999px;
   padding: 16px 20px;
@@ -220,14 +229,14 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  box-shadow: 0 10px 30px rgba(79, 155, 232, 0.3);
+  box-shadow: 0 10px 30px rgba(255, 92, 138, 0.3);
   transition: background 0.2s, transform 0.1s;
 }
-.boton:hover { background: var(--blue-deep); }
+.boton:hover { background: #b8234f; }
 .boton:active { transform: scale(0.99); }
 .boton:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .boton:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
-.boton:disabled:hover { background: var(--blue); }
+.boton:disabled:hover { background: var(--marca-honda); }
 
 .flecha {
   width: 26px;
@@ -268,7 +277,7 @@
   height: 52px;
   border-radius: 50%;
   margin: 0 auto 14px;
-  background: rgba(79, 155, 232, 0.15);
+  background: rgba(255, 92, 138, 0.15);
   display: grid;
   place-items: center;
 }
@@ -276,7 +285,7 @@
 .volver {
   background: none;
   border: 0;
-  color: var(--blue);
+  color: var(--marca);
   font: inherit;
   font-size: 14px;
   margin-top: 16px;

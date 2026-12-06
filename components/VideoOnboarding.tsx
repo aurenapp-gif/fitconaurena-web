@@ -51,11 +51,11 @@ export default function VideoOnboarding({
           ) : (
             /* Vimeo no da una miniatura por dirección fija como YouTube, así que
                se pinta un fondo propio en vez de pedirle nada a nadie. */
-            <span className="absolute inset-0 bg-gradient-to-br from-[#0E6E9E] to-[#0A0A0A]" />
+            <span className="absolute inset-0 bg-gradient-to-br from-brand-dark to-ink" />
           )}
           <span className="absolute inset-0 bg-black/20 transition group-hover:bg-black/10" />
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white shadow-[0_8px_30px_rgba(28,160,227,0.4)] transition group-hover:scale-110">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white shadow-brand-glow transition group-hover:scale-110">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
             </span>
           </span>

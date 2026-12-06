@@ -10,7 +10,9 @@ import { isMissingTable, sbSelect } from "@/lib/supabase";
 import { hoyMadrid } from "@/lib/renovaciones";
 import { SETUP_SQL, type Tarea } from "@/lib/tareas";
 
-export const metadata: Metadata = { title: "Tareas", robots: { index: false, follow: false } };
+// «Hoy» y no «Tareas»: es lo primero que abre por la mañana, y «tareas» no
+// distingue las suyas de las de las clientas. El mismo nombre que en la barra.
+export const metadata: Metadata = { title: "Hoy", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 /**
@@ -49,7 +51,7 @@ export default async function TareasPage() {
       <AppShell admin={await puedeGestionarClientas(me)} ceo={ceo} />
       <main className="app-main relative min-h-screen">
         <div className="container-content relative z-10 py-6 lg:py-12">
-          <h1 className="page-title mb-1">Tareas</h1>
+          <h1 className="page-title mb-1">Hoy</h1>
           <p className="text-[15px] text-ink-muted mb-5">Lo de hoy, en el orden en que toca hacerlo.</p>
 
           {faltaSql ? (

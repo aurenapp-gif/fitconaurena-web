@@ -61,7 +61,17 @@ test("encenderlo es solo de la coach y queda apuntado", () => {
 });
 
 test("y el navegador no puede falsificar ese apunte", () => {
-  assert.match(leer("lib/activity.ts"), /"ver_como",\n\]\);/);
+  /*
+   * Lo que se comprueba es que «ver_como» esté DENTRO de SOLO_SERVIDOR, no
+   * que sea la última línea de la lista: atarlo a la última línea hacía que
+   * el test se rompiera al añadir cualquier otra acción, que es lo que acaba
+   * de pasar al meter «expedientes_exportados».
+   */
+  const codigo = leer("lib/activity.ts");
+  const i = codigo.indexOf("const SOLO_SERVIDOR");
+  assert.ok(i > 0, "ya no hay lista de acciones que solo escribe el servidor");
+  const lista = codigo.slice(i, codigo.indexOf("]);", i));
+  assert.match(lista, /"ver_como"/, "«ver_como» se puede escribir desde el navegador");
 });
 
 test("el filtro de comentarios no desarma la comprobación de abajo", () => {

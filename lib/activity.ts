@@ -15,6 +15,8 @@ export const ACTIONS = {
   recordatorio_revision: "Se le ha recordado la revisión",
   cuestionario_actualizado: "Ha cambiado algo de su cuestionario",
   ver_como: "Ha mirado la app como una clienta",
+  expedientes_exportados: "Ha exportado expedientes de clientas",
+  formacion_editada: "Ha cambiado la formación",
 } as const;
 
 export type Action = keyof typeof ACTIONS;
@@ -32,6 +34,12 @@ const SOLO_SERVIDOR: ReadonlySet<string> = new Set<Action>([
   // Mirar la pantalla de otra persona no se apunta desde el navegador: lo
   // escribe la ruta, que es la única que ha comprobado quién eres.
   "ver_como",
+  // Igual con llevarse datos de salud: el apunte vale como registro de quién
+  // los sacó, y no valdría nada si cualquiera pudiera escribirlo o callarlo.
+  "expedientes_exportados",
+  // Y tocar la formación: lo escribe la ruta del panel, que es la única que
+  // ha comprobado que quien lo pide es del equipo.
+  "formacion_editada",
 ]);
 
 /** ¿Es una acción que puede apuntar la propia clienta desde su navegador? */

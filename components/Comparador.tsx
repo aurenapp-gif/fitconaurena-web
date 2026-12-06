@@ -83,7 +83,7 @@ export default function Comparador({ fotos }: { fotos: FotoRevision[] }) {
         <div>
           <label htmlFor="comparar-con" className="block text-[13px] uppercase tracking-wide text-page/60">Comparar con</label>
           <input id="comparar-con" type="range" min={0} max={conEsta.length - 2} value={Math.min(i, conEsta.length - 2)}
-            onChange={(e) => setI(Number(e.target.value))} className="w-full mt-2" style={{ accentColor: "rgb(var(--c-sage))" }} />
+            onChange={(e) => setI(Number(e.target.value))} className="w-full mt-2" style={{ accentColor: "rgb(var(--c-accent))" }} />
           <div className="flex justify-between text-[13px] text-page/60 mt-0.5">
             <span>{conEsta[0].etiqueta}</span>
             <span>{ahora.etiqueta}</span>
