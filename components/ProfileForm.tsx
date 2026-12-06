@@ -162,18 +162,14 @@ export default function ProfileForm({
               <label className={`block mb-1 ${f.filas && f.filas > 2 ? "text-sm font-semibold text-ink" : "text-xs text-ink-muted"}`}>
                 {f.label}
               </label>
-              {f.type === "select" ? (
-                <select value={q[f.id] ?? ""} onChange={(e) => set(f.id, e.target.value)} className={inputCls}>
-                  <option value="">Selecciona…</option>
-                  {f.options!.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
-              ) : f.type === "textarea" ? (
+              {f.type === "textarea" ? (
                 <textarea
                   value={q[f.id] ?? ""}
                   onChange={(e) => set(f.id, e.target.value.slice(0, f.limite ?? 1000))}
                   rows={f.filas ?? 2}
                   maxLength={f.limite ?? 1000}
-                  className={`${inputCls} ${f.filas && f.filas > 2 ? "" : "resize-none"}`}
+                  placeholder={f.ejemplo}
+                  className={inputCls}
                 />
               ) : f.type === "date" ? (
                 <input
@@ -185,7 +181,14 @@ export default function ProfileForm({
                   className={`${inputCls} [color-scheme:dark]`}
                 />
               ) : (
-                <input type={f.type === "number" ? "number" : "text"} value={q[f.id] ?? ""} onChange={(e) => set(f.id, e.target.value)} className={inputCls} />
+                <input
+                  type={f.type === "number" ? "number" : "text"}
+                  value={q[f.id] ?? ""}
+                  onChange={(e) => set(f.id, e.target.value.slice(0, f.limite ?? 1000))}
+                  maxLength={f.limite ?? 1000}
+                  placeholder={f.ejemplo}
+                  className={inputCls}
+                />
               )}
               {f.id === "fecha_nacimiento" && errFecha ? (
                 <p className="text-xs text-danger mt-1">{errFecha}</p>
