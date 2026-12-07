@@ -32,7 +32,23 @@ type Prof = {
   created_at: string | null;
   questionnaire: Questionnaire | null;
 };
-type CheckIn = { member_email: string; created_at: string; weight: number | null };
+/**
+ * Lo que se le pregunta en cada revisión. Son todas las columnas de
+ * `check_ins` que dicen algo de cómo le va: antes solo viajaba el peso, y con
+ * el peso a secas no se distingue a quien recompone de quien está parada.
+ */
+type CheckIn = {
+  member_email: string;
+  created_at: string;
+  weight: number | null;
+  waist: number | null;
+  hips: number | null;
+  cumplimiento: number | null;
+  pasos_media: number | null;
+  agua_media: number | null;
+  dias_entreno: number | null;
+  comidas_fuera: number | null;
+};
 type Plan = { member_email: string; title: string | null; kcal: number | null; protein_g: number | null; created_at: string };
 
 /** Agrupa filas por email, conservando el orden en que vienen. */
@@ -94,7 +110,8 @@ export async function GET(req: NextRequest) {
     ).catch(caer<ContractSignature>("anexos firmados")),
     sbSelect<CheckIn>(
       "check_ins",
-      `select=member_email,created_at,weight&order=created_at.asc${filtroMiembro}`,
+      "select=member_email,created_at,weight,waist,hips,cumplimiento,pasos_media,agua_media,"
+      + `dias_entreno,comidas_fuera&order=created_at.asc${filtroMiembro}`,
     ).catch(caer<CheckIn>("revisiones")),
     sbSelect<Plan>(
       "plans",
@@ -117,7 +134,7 @@ export async function GET(req: NextRequest) {
       questionnaire: p.questionnaire,
       anexo: anexo ? { field_values: anexo.field_values, signed_at: anexo.signed_at } : null,
       checkins: checkinsPor.get(k) ?? [],
-      plan: (planesPor.get(k) ?? [])[0] ?? null,
+      planes: planesPor.get(k) ?? [],
     };
     return expedienteDe(entrada);
   });
