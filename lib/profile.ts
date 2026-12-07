@@ -89,9 +89,9 @@ export const PROFILE_FIELDS: Field[] = [
 
   // ─── Entrenamiento ───────────────────────────────────────────────────────
   {
-    id: "dias_entreno", label: "Días que puedes entrenar por semana", type: "text", grupo: "Entrenamiento",
-    hint: "Los que puedes de verdad, con los días y el rato que tienes.",
-    ejemplo: "3: lunes, miércoles y viernes, 1 h",
+    id: "dias_entreno", label: "Días y hora a la que puedes entrenar", type: "textarea", grupo: "Entrenamiento", filas: 2,
+    hint: "Los días que puedes de verdad, a qué hora y cuánto rato. La hora importa: no se come igual antes de entrenar a las 7 que a las 21.",
+    ejemplo: "3: lunes, miércoles y viernes a las 7, una hora.",
   },
   {
     id: "lugar_entreno", label: "¿Dónde entrenas y con qué material?", type: "textarea", grupo: "Entrenamiento", filas: 2,
