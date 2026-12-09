@@ -85,7 +85,7 @@ test("el entrenamiento no se normaliza ni se redondea", () => {
   assert.equal(ej[3].series, null, "cero series no es una serie");
 });
 
-test("lo que ve la clienta y lo que sabe FitAI salen del mismo sitio", () => {
+test("lo que ve la clienta y lo que lee la coach salen del mismo sitio", () => {
   const nut = normaliza("nutricion", {
     legible: true, notas: [],
     dias: [{ nombre: "Todos los días", comidas: [{

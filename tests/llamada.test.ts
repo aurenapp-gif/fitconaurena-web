@@ -1,8 +1,8 @@
 /**
  * El día y la hora de la llamada grupal.
  *
- * Viven en un solo sitio a propósito: cuenta atrás, recordatorios, correos y lo
- * que sabe FitAI salen todos de ahí. La prueba de que eso se respeta es que
+ * Viven en un solo sitio a propósito: cuenta atrás, recordatorios y correos
+ * salen todos de ahí. La prueba de que eso se respeta es que
  * cambiar la constante cambie los textos, y que no quede ningún día escrito a
  * mano por el camino — que fue justo lo que pasó: quedó un «jueves» suelto en
  * el ejemplo de una votación y parecía que la llamada seguía siendo ese día.

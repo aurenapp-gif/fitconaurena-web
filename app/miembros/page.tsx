@@ -18,7 +18,6 @@ import { diaDe, fechaCorta, renovacionAlimentacion, renovacionEntrenamiento } fr
 import { miles } from "@/lib/suplementos";
 import { LITROS_POR_VASO, litrosDeVasos, rachaDias, semanaDe, textoLitros } from "@/lib/habitos";
 import ApuntarHoy from "@/components/ApuntarHoy";
-import { HERRAMIENTAS_ACTIVAS } from "@/lib/tools";
 import { enlaceSala } from "@/lib/ajustes";
 import { leerPlan } from "@/lib/planes";
 import { claveComida, comidasDeHoy, momentoDe, resumenComida } from "@/lib/dia";
@@ -402,8 +401,6 @@ export default async function MiembrosPage() {
 
               <Grupo label="Más">
                 <Fila href="/miembros/entreno" titulo="Mi entreno" sub={ent ? "Apunta tus pesos mientras entrenas" : "Cuando tengas plan de entrenamiento"} />
-                <Fila href="/miembros/fitai" titulo="FitAI" sub="Tus dudas del programa, al momento" />
-                <Fila href="/miembros/herramientas" titulo="Herramientas" sub={HERRAMIENTAS_ACTIVAS ? "Foto a un ejercicio y te digo cómo se hace" : "En mantenimiento temporal"} />
               </Grupo>
             </div>
           </div>

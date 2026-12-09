@@ -3,7 +3,7 @@
  *
  * Los planes son archivos: un PDF, una foto de una hoja, a veces un Word. Para
  * que la app pueda enseñar «hoy te tocan 120 g de arroz» o «sentadilla, 4×8»,
- * y para que FitAI pueda responder a eso, hay que leerlos.
+ * hay que leerlos.
  *
  * Se hace UNA vez por plan y se guarda en la propia fila (`plans.estructura` y
  * `plans.contenido`). El plan no cambia: cuando la coach sube uno nuevo, es
@@ -77,7 +77,11 @@ export type PlanLeible = {
 export type PlanLeido = {
   /** El plan en datos, si se ha podido entender. */
   estructura: Estructura | null;
-  /** El mismo plan en texto, que es lo que lee FitAI. */
+  /**
+   * El mismo plan en texto. Se guarda en `plans.contenido` y de ahí salen las
+   * calorías y la proteína que el panel de la coach detecta solo; también es
+   * lo único que queda de un plan cuyo desglose no se ha podido entender.
+   */
   texto: string | null;
 };
 
@@ -115,8 +119,7 @@ export function lecturaGuardada(plan: PlanLeible): PlanLeido | null {
   if (plan.contenido) return { estructura: null, texto: plan.contenido };
   // Fecha de lectura pero nada leído: ya se intentó y ese archivo no se deja
   // entender. Volver a intentarlo da el mismo resultado, así que no se repite:
-  // antes se releía entero en CADA visita suya y en CADA pregunta a FitAI, con
-  // lo que eso tarda y lo que cuesta.
+  // antes se releía entero en CADA visita suya, con lo que eso tarda y cuesta.
   if (plan.contenido_at) return VACIO;
   return null;
 }
@@ -280,8 +283,8 @@ export async function leerPlan(plan: PlanLeible): Promise<PlanLeido> {
     /*
      * DINERO. Marcar es lo ÚNICO que frena el reintento, y antes esto no
      * marcaba: un plan que fallara por excepción se releía entero —Opus más el
-     * PDF— en CADA visita suya y en CADA pregunta a FitAI. En los registros se
-     * ve el mismo plan intentado ocho veces. Un fallo pasajero sí puede
+     * PDF— en CADA visita suya. En los registros se ve el mismo plan intentado
+     * ocho veces. Un fallo pasajero sí puede
      * reintentarse, porque ni se cobra ni se repite solo.
      */
     if (!esPasajero(e)) await marcaIlegible(plan.id);

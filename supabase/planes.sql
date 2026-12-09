@@ -5,7 +5,8 @@
 
 -- 1) El plan, leído ---------------------------------------------------------
 -- `estructura` es el plan en datos (comidas con sus cantidades, ejercicios con
--- sus series) y `contenido` el mismo plan en texto, que es lo que lee FitAI.
+-- sus series) y `contenido` el mismo plan en texto, de donde el panel de la
+-- coach saca las calorías y la proteína del plan.
 -- Se rellenan solos la primera vez que hacen falta: no hay que volver a subir
 -- los planes de nadie ni rellenar nada a mano.
 alter table public.plans add column if not exists contenido text;

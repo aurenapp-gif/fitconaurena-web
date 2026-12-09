@@ -6,8 +6,8 @@
  *   revisión       26 · 40
  *   hábitos        17 · 244
  *   ENTRENAR        7 · 37      ← 18 tienen plan legible y nunca han entrenado
- *   FitAI           2 · 2       ← lo más caro por uso
- *   herramientas    0 · 0
+ *   FitAI           2 · 2       ← era lo más caro por uso; ya no existe
+ *   herramientas    0 · 0       ← ya no existe
  *   llamada         0 · 0
  */
 import { test } from "node:test";
@@ -55,7 +55,9 @@ test("a la coach se le quita «Mi entreno» para dejarle «Más»", () => {
 });
 
 test("no se le ofrece lo que no usa nadie", () => {
-  // Siguen existiendo: esto no borra pantallas, deja de ofrecerlas.
+  // Primero se dejaron de ofrecer; en diciembre de 2026 se borraron del todo.
+  // Esto vigila el menú; que no quede un enlace suelto en ninguna otra parte
+  // lo comprueba «las secciones retiradas no se enlazan desde ninguna parte».
   for (const r of ["/miembros/fitai", "/miembros/herramientas"]) {
     assert.doesNotMatch(pestanas + resto, new RegExp(`href: "${r}"`), `${r} no debería estar en el menú`);
   }

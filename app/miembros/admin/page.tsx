@@ -37,10 +37,6 @@ export default async function AdminPage() {
   const salaGuardada = await leerAjuste(AJUSTE_SALA);
   const avisosEmail = await avisosPorEmail();
   const afiliadosOn = await afiliadosVisible();
-  // Lo que le preguntan a FitAI: es donde se ve qué no está claro.
-  const preguntas = await sbSelect<{ id: string; member_email: string; question: string; derivada: boolean; created_at: string }>(
-    "fitai_messages", "select=id,member_email,question,derivada,created_at&order=created_at.desc&limit=12"
-  ).catch(() => [] as { id: string; member_email: string; question: string; derivada: boolean; created_at: string }[]);
 
   const since = isoDaysAgo(15);
 
@@ -236,27 +232,6 @@ export default async function AdminPage() {
                   <span className={`text-[15px] font-semibold shrink-0 ${r.riesgo.nivel === "alto" ? "text-danger" : "text-warn"}`}>Ver</span>
                 </Link>
               ))}
-            </section>
-          )}
-
-          {/* Lo que preguntan a FitAI */}
-          {preguntas.length > 0 && (
-            <section className="card-dark p-6 !transform-none mb-8">
-              <h2 className="font-bold text-ink mb-1">Lo que le preguntan a FitAI</h2>
-              <p className="text-xs text-ink-muted mb-4">
-                Las últimas {preguntas.length}. Las marcadas son las que no supo resolver y derivó a ti: si una se repite, merece un comunicado o un minuto en la llamada.
-              </p>
-              <div className="flex flex-col gap-2">
-                {preguntas.map((q) => (
-                  <div key={q.id} className="rounded-lg border border-line px-4 py-2.5">
-                    <p className="text-sm text-ink">{q.question}</p>
-                    <p className="text-xs text-ink-subtle mt-1">
-                      {q.member_email} · {new Date(q.created_at).toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}
-                      {q.derivada && <span className="text-warn"> · te la derivó</span>}
-                    </p>
-                  </div>
-                ))}
-              </div>
             </section>
           )}
 

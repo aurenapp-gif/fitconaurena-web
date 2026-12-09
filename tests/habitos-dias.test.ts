@@ -58,8 +58,23 @@ test("una fecha con mala pinta no cuela", () => {
 
 /* ---- El entreno, un hábito más ------------------------------------------ */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+/** Todos los .ts/.tsx de esas carpetas, para no depender de una lista a mano. */
+const ficheros = (carpetas: string[]) => {
+  const raiz = join(import.meta.dirname ?? ".", "..");
+  const salida: string[] = [];
+  const mirar = (rel: string) => {
+    for (const e of readdirSync(join(raiz, rel), { withFileTypes: true })) {
+      const hijo = `${rel}/${e.name}`;
+      if (e.isDirectory()) mirar(hijo);
+      else if (/\.tsx?$/.test(e.name)) salida.push(hijo);
+    }
+  };
+  for (const c of carpetas) mirar(c);
+  return salida;
+};
+
 const leer = (p: string) => readFileSync(join(import.meta.dirname ?? ".", "..", p), "utf8");
 
 test("el entreno se guarda junto al ciclo y la energía, no con el agua", () => {
@@ -101,17 +116,17 @@ test("si falla al guardar, la pantalla no se queda con un dato que no existe", (
   assert.match(c, /setFallo\(true\); setDia\(dia\);/);
 });
 
-test("dudas y técnica ya no existen en ninguna parte", () => {
-  // Primero salieron del menú por falta de uso; después se retiraron del todo
-  // porque no acababan de funcionar. Esto comprueba que no quedó un enlace
-  // suelto que lleve a una pantalla que ya no está.
-  for (const f of [
-    "components/AppShell.tsx",
-    "app/miembros/fitai/page.tsx",
-    "app/miembros/page.tsx",
-    "components/FitAI.tsx",
-    "components/Entreno.tsx",
-  ]) {
-    assert.doesNotMatch(leer(f), /miembros\/(dudas|tecnica)/, `${f} sigue enlazando una sección retirada`);
+test("las secciones retiradas no se enlazan desde ninguna parte", () => {
+  // Dudas y técnica salieron primero del menú por falta de uso y después del
+  // todo porque no acababan de funcionar; FitAI y las herramientas se
+  // borraron en diciembre de 2026. Un enlace olvidado a cualquiera de ellas
+  // lleva a la clienta a un 404, así que se busca por todo el código en vez
+  // de en una lista de ficheros: la lista se queda corta en cuanto se añade
+  // una pantalla nueva.
+  const retiradas = /miembros\/(dudas|tecnica|fitai|herramientas)/;
+  const malos: string[] = [];
+  for (const f of ficheros(["app", "components", "lib"])) {
+    if (retiradas.test(leer(f))) malos.push(f);
   }
+  assert.deepEqual(malos, [], `enlazan una sección retirada: ${malos.join(", ")}`);
 });
