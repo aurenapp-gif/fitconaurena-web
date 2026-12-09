@@ -102,7 +102,8 @@ export default function Herramienta({ def }: { def: Def }) {
           Cuatro toques antes de mandar la foto.
 
           De una foto sola sale media respuesta: da igual lo buena que sea la
-          foto de una nevera si no se sabe para cuántos es ni cuánto rato hay.
+          foto de una máquina si no se sabe qué quiere de ella ni si está en el
+          gimnasio en ese momento.
           Van en botones y no en casillas de escribir a propósito: esto se usa
           de pie, con una mano.
         */}

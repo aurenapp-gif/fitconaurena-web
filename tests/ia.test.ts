@@ -55,7 +55,7 @@ test("el aviso le dice a quién avisar, y no le echa la culpa", () => {
 
 test("cada cosa con su modelo", () => {
   assert.equal(MODELO_CHARLA, "claude-haiku-5-5", "la conversación es lo que más se usa: el barato");
-  assert.equal(MODELO_FOTO, "claude-sonnet-5", "leer una carta o una nevera pide algo más");
+  assert.equal(MODELO_FOTO, "claude-sonnet-5", "leer una foto de verdad pide algo más");
 });
 
 test("la charla va con esfuerzo bajo y con holgura para pensar", () => {

@@ -3,12 +3,17 @@
  *
  * Eran tres GPT de ChatGPT. En septiembre de 2026 OpenAI retiró el compartir
  * GPT con otras personas y los enlaces dejaron de abrirse, así que la sección
- * llevaba semanas con un cartel de mantenimiento.
+ * llevaba semanas con un cartel de mantenimiento. Pasaron a vivir dentro de la
+ * app, y de paso mejoraron: un GPT público no podía saber qué plan tenía cada
+ * una, y estas sí.
  *
- * Ahora viven dentro de la app, y de paso son mejores de lo que eran: un GPT
- * público no podía saber qué plan tenía cada una. Estas sí. La que mira la
- * carta de un restaurante sabe sus gramos, y la que mira la nevera sabe lo que
- * no puede comer.
+ * En diciembre de 2026 se quitaron dos: «Carta libre» (qué pedir en un
+ * restaurante) y «No he ido a la compra» (qué cenar con lo que haya en la
+ * nevera). Decisión del CEO. No se desactivaron con un interruptor: se
+ * borraron, así que sus ids ya no existen y sus páginas dan 404 aunque alguien
+ * tenga el enlace guardado.
+ *
+ * Queda la del entrenamiento, que es la que no toca lo que come.
  */
 
 import { NOTA_DESCUENTO } from "@/lib/suplementos";
@@ -57,36 +62,6 @@ export const LIMITE_HORA = 15;
 
 export const HERRAMIENTAS: Herramienta[] = [
   {
-    id: "carta-libre",
-    name: "Carta libre",
-    description: "Hazle una foto a la carta y te digo qué pedir para disfrutar sin frenar tu progreso.",
-    icon: "🍽️",
-    pide: "Una foto de la carta. Si es larga, fotografía la parte que te interese.",
-    ejemplo: "Es una celebración",
-    notaEtiqueta: "¿Algo más que deba saber? (opcional)",
-    preguntas: [
-      { clave: "comida", etiqueta: "¿Qué comida es?", opciones: ["Comida", "Cena", "Desayuno", "Picoteo"] },
-      { clave: "comensales", etiqueta: "¿Cuántos sois?", opciones: ["Yo sola", "Dos", "Grupo"] },
-      { clave: "hambre", etiqueta: "¿Qué hambre llevas?", opciones: ["Poca", "Normal", "Mucha"] },
-      { clave: "presupuesto", etiqueta: "El presupuesto", opciones: ["Ajustado", "Normal", "Sin mirarlo"] },
-    ],
-    instrucciones: `Está en un restaurante mirando la carta y quiere pedir sin salirse de su plan.
-
-Elige DOS opciones concretas de esa carta, por su nombre tal y como aparece, y di por qué van bien: qué tienen de la comida que le toca. Si conviene, dile cómo pedirlo (a la plancha en vez de frito, la salsa aparte, cambiar la guarnición).
-
-Usa lo que te ha contestado, que para eso se lo has preguntado:
-- La comida que es marca con qué parte de su plan tiene que encajar.
-- Con poca hambre, un plato basta; con mucha, dile qué añadir sin desmontar el plan.
-- Si no come sola, prioriza lo que se pueda compartir o pedir a medias.
-- Si el presupuesto está ajustado, elige lo que salga de cuenta y dilo sin rodeos; si no lo mira, no hables de precio.
-
-Di también, en una línea, qué evitaría de esa carta y por qué.
-
-Si en la foto no se lee bien la carta, dilo y pídele otra en vez de adivinar.
-
-No calcules calorías ni macros: su plan va por raciones y alimentos, no por números que tú te inventes mirando un menú.`,
-  },
-  {
     id: "entrenamiento",
     name: "Dudas con un ejercicio",
     description: "Una foto de la máquina o del ejercicio y te explico cómo se hace y por cuál cambiarlo.",
@@ -111,37 +86,6 @@ Si está en el gimnasio en ese momento, ve al grano: lo que pueda leer de pie en
 Ajusta la altura o la posición al ejercicio, no a su cuerpo: no tienes forma de ver cómo lo está haciendo ella. Si quiere que se lo corrijan de verdad, recuérdale que puede subir un vídeo en «Revisión de técnica».
 
 Si no se ve bien qué máquina es, dilo y pide otra foto.`,
-  },
-  {
-    id: "despensa",
-    name: "No he ido a la compra",
-    description: "Foto a la nevera y te doy dos o tres opciones con lo que tengas, sin saltarte el plan.",
-    icon: "🧊",
-    pide: "Una foto de la nevera o de la despensa. Cuanto más se vea, mejor.",
-    ejemplo: "Se me caduca el pollo",
-    notaEtiqueta: "¿Algo que quieras gastar o evitar? (opcional)",
-    preguntas: [
-      { clave: "comida", etiqueta: "¿Qué comida es?", opciones: ["Comida", "Cena", "Desayuno", "Picoteo"] },
-      { clave: "comensales", etiqueta: "¿Cuántos coméis?", opciones: ["Yo sola", "Dos", "Tres o más"] },
-      { clave: "hambre", etiqueta: "¿Qué hambre hay?", opciones: ["Poca", "Normal", "Mucha"] },
-      { clave: "tiempo", etiqueta: "¿Cuánto tiempo tienes?", opciones: ["10 minutos", "20 minutos", "Sin prisa"] },
-    ],
-    instrucciones: `Tiene la nevera medio vacía y no le apetece salir.
-
-Di primero qué ves que le sirva. Luego propón DOS opciones, o TRES si da de sí lo que hay, para que pueda elegir. Cada una con su nombre en una línea y debajo cómo se hace.
-
-Cada opción tiene que encajar con la comida que le toca de su plan, con las cantidades de SU plan cuando el alimento coincida. Si algo del plan no lo tiene, di con qué de lo que ve lo sustituye y en qué cantidad aproximada.
-
-Ajústate a lo que te ha contestado:
-- El tiempo manda: con diez minutos, nada de horno ni de guisos; sin prisa, puedes proponer algo que se cocine solo.
-- Multiplica las cantidades por los que comen, y dilo («para dos»).
-- Con poca hambre, algo ligero; con mucha, dile qué le añade volumen sin romper el plan.
-
-Cuatro pasos como mucho por opción. Sin florituras: es una cena de un martes.
-
-Si con lo que hay no sale nada que se parezca a su plan, dilo claro y dile qué le falta comprar.
-
-No des por hecho que tiene algo que no se ve en la foto, más allá de sal, aceite y especias.`,
   },
 ];
 
@@ -182,7 +126,7 @@ export function resumenRespuestas(rs: { etiqueta: string; valor: string }[]): st
 }
 
 /**
- * Lo que vale para las tres.
+ * Lo que vale para todas.
  *
  * Es casi lo mismo que le pedimos a FitAI, y por el mismo motivo: estas
  * herramientas ayudan con lo que YA tiene escrito en su plan; no lo cambian.
