@@ -403,7 +403,7 @@ export default async function MiembrosPage() {
               <Grupo label="Más">
                 <Fila href="/miembros/entreno" titulo="Mi entreno" sub={ent ? "Apunta tus pesos mientras entrenas" : "Cuando tengas plan de entrenamiento"} />
                 <Fila href="/miembros/fitai" titulo="FitAI" sub="Tus dudas del programa, al momento" />
-                <Fila href="/miembros/herramientas" titulo="Herramientas" sub={HERRAMIENTAS_ACTIVAS ? "Qué pedir fuera, cómo hacer un ejercicio…" : "En mantenimiento temporal"} />
+                <Fila href="/miembros/herramientas" titulo="Herramientas" sub={HERRAMIENTAS_ACTIVAS ? "Foto a un ejercicio y te digo cómo se hace" : "En mantenimiento temporal"} />
               </Grupo>
             </div>
           </div>

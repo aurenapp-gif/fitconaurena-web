@@ -8,7 +8,7 @@
  * en el sitio exacto donde más se nota.
  *
  *   · Conversación (FitAI)  → Haiku.  Preguntas cortas, respuestas cortas.
- *   · Fotos (herramientas)  → Sonnet. Hay que LEER una carta o una nevera;
+ *   · Fotos (herramientas)  → Sonnet. Hay que LEER una foto de verdad;
  *                             equivocarse de plato se ve enseguida.
  *   · Leer un plan          → Opus.   Aquí se copian gramos y kilos que alguien
  *                             se va a comer o levantar. Un 120 donde ponía 220

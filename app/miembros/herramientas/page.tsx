@@ -23,8 +23,8 @@ export default async function HerramientasPage() {
         <div className="container-content relative z-10 py-6 lg:py-12">
           <h1 className="page-title mb-1">Herramientas</h1>
           <p className="text-[15px] text-ink-muted mb-5 max-w-2xl">
-            Hazle una foto a lo que tengas delante y te digo qué hacer con ello. Saben cuál es tu
-            plan, así que lo que te digan encaja con lo tuyo.
+            Hazle una foto a lo que tengas delante y te digo qué hacer con ello. Sé cuál es tu
+            plan, así que lo que te diga encaja con lo tuyo.
           </p>
 
           {!HERRAMIENTAS_ACTIVAS ? (

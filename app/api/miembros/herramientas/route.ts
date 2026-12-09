@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
   try {
     stream = client.messages.stream({
       model: MODELO_FOTO,
-      // Dos opciones de una carta o tres de una nevera caben de sobra. El tope
+      // Explicar un ejercicio y dar dos alternativas cabe de sobra. El tope
       // de antes era ocho veces esto y solo servía para que un fallo raro
       // saliera caro.
       max_tokens: 1500,
