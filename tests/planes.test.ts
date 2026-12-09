@@ -3,8 +3,8 @@
  *
  * Es una decisión de una línea con consecuencias grandes: si dice «hay que
  * leerlo» cuando no toca, la clienta se come diez o veinte segundos de espera
- * —y la lectura se paga otra vez— cada vez que abre su entreno, cada vez que
- * mira una comida y en cada pregunta a FitAI.
+ * —y la lectura se paga otra vez— cada vez que abre su entreno y cada vez que
+ * mira una comida.
  */
 
 import { test } from "node:test";

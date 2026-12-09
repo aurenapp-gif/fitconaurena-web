@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { topeModelo, TOPE_CLIENTA_MS } from "../lib/ia";
+import { topeModelo } from "../lib/ia";
 import { enviarPorTandas, motivoDeFallo } from "../lib/mailer";
 
 const raiz = join(import.meta.dirname ?? ".", "..");
@@ -29,16 +29,10 @@ test("el tope del modelo apaga los reintentos, que es lo que lo triplicaba", () 
   assert.deepEqual(topeModelo(30_000), { timeout: 30_000, maxRetries: 0 });
 });
 
-test("el tope de la clienta cabe en el minuto con margen para contestarle", () => {
-  assert.ok(TOPE_CLIENTA_MS <= 45_000, "no deja hueco para responder antes de los 60 s");
-});
-
 test("todas las llamadas al modelo llevan tope", () => {
-  for (const f of [
-    "lib/planes.ts",
-    "app/api/miembros/fitai/route.ts",
-    "app/api/miembros/herramientas/route.ts",
-  ]) {
+  // Desde diciembre de 2026 solo queda una: FitAI y las herramientas con foto
+  // se borraron, así que ninguna pantalla de la clienta llama ya a un modelo.
+  for (const f of ["lib/planes.ts"]) {
     const s = leer(f);
     assert.ok(s.includes("messages.stream("), `${f} ya no llama al modelo: revisa esta prueba`);
     assert.match(s, /topeModelo\(/, `${f} llama al modelo sin tope: se comerá el minuto entero`);

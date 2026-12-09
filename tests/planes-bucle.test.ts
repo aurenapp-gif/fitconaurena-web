@@ -4,7 +4,7 @@
  * En los registros de producción el mismo plan aparece intentado OCHO veces en
  * cuatro días. La causa: marcar el plan es lo único que frena el reintento, y
  * el `catch` final no marcaba. Un plan que fallara por excepción se releía
- * entero —Opus más el PDF— en cada visita suya y en cada pregunta a FitAI.
+ * entero —Opus más el PDF— en cada visita suya.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";

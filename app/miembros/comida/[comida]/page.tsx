@@ -90,18 +90,6 @@ export default async function ComidaPage({ params }: { params: { comida: string 
 
             {puedeMarcar && <MarcarComida nombre={comida.nombre} hecha={hecha} />}
 
-            <Link href="/miembros/fitai" className="bg-brand-soft rounded-[14px] p-4 flex items-center gap-3">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--c-brand))" strokeWidth="1.7"
-                strokeLinecap="round" className="shrink-0" aria-hidden="true">
-                <path d="M20.3 12.2c0 4-3.7 7.2-8.3 7.2-1 0-2-.15-2.9-.42L4.2 20.4l1.5-3.7A6.9 6.9 0 0 1 3.7 12.2c0-4 3.7-7.2 8.3-7.2s8.3 3.2 8.3 7.2z" />
-                <path d="M8.6 12.1h.01M12 12.1h.01M15.4 12.1h.01" />
-              </svg>
-              <span className="flex-1 min-w-0">
-                <span className="block text-[16px] font-semibold text-ink">Preguntar a FitAI</span>
-                <span className="block text-[15px] text-ink-muted">Dudas con una cantidad o con cómo hacerlo</span>
-              </span>
-            </Link>
-
             <p className="text-[13px] text-ink-muted px-1">
               El plan lo hace {coach ?? "tu coach"}. Si necesitas cambiar algo, díselo.
             </p>

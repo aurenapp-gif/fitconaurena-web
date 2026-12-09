@@ -12,7 +12,7 @@ export const maxDuration = 120;
  *
  * POR QUÉ HACE FALTA. La lectura se intenta UNA vez y, si falla, el plan queda
  * marcado y no se vuelve a intentar nunca: sin eso, cada visita de la clienta
- * y cada pregunta a FitAI releerían el PDF entero, que tarda y cuesta.
+ * releería el PDF entero, que tarda y cuesta.
  *
  * El problema es que un fallo de una tarde —el modelo que ese día no se aclara
  * con el archivo, una caída— condenaba el plan para siempre. La clienta se

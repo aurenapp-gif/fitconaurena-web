@@ -320,11 +320,12 @@ export function lineaItem(i: ItemComida): string {
 }
 
 /**
- * El plan otra vez en texto, para que FitAI lo lea.
+ * El plan otra vez en texto: lo que se guarda en `plans.contenido`, de donde
+ * el panel de la coach saca las calorías y la proteína del plan.
  *
  * Se genera de la estructura en vez de guardar la transcripción por separado:
  * así no pueden decir cosas distintas. Lo que ve la clienta en pantalla y lo
- * que sabe FitAI salen de la misma fuente.
+ * que lee la coach salen de la misma fuente.
  */
 export function textoDeEstructura(e: Estructura): string {
   const out: string[] = [];

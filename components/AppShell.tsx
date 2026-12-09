@@ -28,7 +28,7 @@ import { useEffect, useState } from "react";
  * sección activa. No sabe nada de la sesión: el `admin` se lo pasa la página,
  * que es quien la ha comprobado en el servidor.
  */
-type Icono = "tareas" | "ejercicios" | "inicio" | "perfil" | "revisiones" | "avisos" | "mas" | "entreno" | "formacion" | "fitai" | "herramientas" | "agenda" | "contratos" | "clientas" | "panel" | "leads" | "contabilidad" | "analizador" | "equipo" | "recomienda" | "salir";
+type Icono = "tareas" | "ejercicios" | "inicio" | "perfil" | "revisiones" | "avisos" | "mas" | "entreno" | "formacion" | "agenda" | "contratos" | "clientas" | "panel" | "leads" | "contabilidad" | "analizador" | "equipo" | "recomienda" | "salir";
 type Item = { href: string; label: string; icon: Icono; coach?: boolean };
 
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -43,8 +43,6 @@ const LINEA: Record<Icono, JSX.Element> = {
   entreno: <><path d="M4.4 9.6v4.8M7.2 7.4v9.2M16.8 7.4v9.2M19.6 9.6v4.8M7.2 12h9.6" /></>,
   formacion: <><rect x="2.8" y="4.8" width="18.4" height="14.4" rx="2.4" /><path d="m10.2 9.6 4.8 2.4-4.8 2.4z" /></>,
   tareas: <><rect x="4" y="4.5" width="16" height="16" rx="2.4" /><path d="m8.4 12.3 2.4 2.4 4.8-5.1" /></>,
-  fitai: <><path d="M20.3 12.2c0 4-3.7 7.2-8.3 7.2-1 0-2-.15-2.9-.42L4.2 20.4l1.5-3.7A6.9 6.9 0 0 1 3.7 12.2c0-4 3.7-7.2 8.3-7.2s8.3 3.2 8.3 7.2z" /><path d="M8.6 12.1h.01M12 12.1h.01M15.4 12.1h.01" /></>,
-  herramientas: <path d="M14.7 6.3a4 4 0 0 0 5 5L13 18l-3 3-4-4 3-3 6.7-6.7z" />,
   agenda: <><rect x="3.5" y="5" width="17" height="16" rx="2.4" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   contratos: <><path d="M6 3.5h8l4 4v13H6z" /><path d="M14 3.5v4h4M9 13h6M9 17h4" /></>,
   clientas: <><circle cx="9" cy="8" r="3.4" /><circle cx="17" cy="9" r="2.4" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 20a5 5 0 0 1 6.5-4.8" /></>,
@@ -107,17 +105,15 @@ const SIN_ENTRENO = (i: Item) => i.href !== "/miembros/entreno";
 /*
  * Lo demás de una clienta.
  *
- * AQUÍ NO ESTÁN FitAI ni Herramientas, y es por los números de 30 días con 34
- * clientas: Herramientas, CERO personas; FitAI, dos personas y dos preguntas
- * en todo el mes, siendo lo más caro que tenemos por uso. Un apartado que no
- * usa nadie no es neutro: ocupa sitio y le quita atención a lo que sí mueve el
- * resultado, que es abrir su plan, entrenar y subir la revisión.
+ * Aquí había FitAI y Herramientas. Salieron del menú por los números de 30
+ * días con 34 clientas —Herramientas, CERO personas; FitAI, dos personas y dos
+ * preguntas en todo el mes, siendo lo más caro que teníamos por uso— y en
+ * diciembre de 2026 se borraron del todo, pantallas y llamadas al modelo
+ * incluidas, porque un apartado que no usa nadie no es neutro: ocupa sitio,
+ * le quita atención a lo que sí mueve el resultado —abrir su plan, entrenar y
+ * subir la revisión— y mientras existe sigue gastando.
  *
- * Las pantallas siguen existiendo y se llega a ellas por enlace directo. Esto
- * no borra nada: deja de ofrecerlo.
- *
- * Antes salieron por lo mismo Dudas y Técnica, que acabaron retirándose del
- * todo.
+ * Antes se fueron por lo mismo Dudas y Técnica.
  */
 const RESTO: Item[] = [
   { href: "/miembros/comunicados", label: "Avisos", icon: "avisos" },

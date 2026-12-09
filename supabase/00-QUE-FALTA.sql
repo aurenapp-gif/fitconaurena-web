@@ -18,7 +18,9 @@ with esperadas_tablas(tabla) as (values
   ('contract_template'),
   ('contract_templates'),
   ('exercise_media'),
-  ('fitai_messages'),
+  -- fitai_messages NO está en esta lista a propósito. FitAI se borró en
+  -- diciembre de 2026 y ya nada escribe ahí, pero la tabla sigue en Supabase
+  -- con las conversaciones que hubo: no se tira, solo deja de esperarse.
   ('forum_questions'),
   ('forum_replies'),
   ('forum_topics'),
