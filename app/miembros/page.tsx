@@ -5,7 +5,7 @@ import CallCountdown from "@/components/CallCountdown";
 import { Barra, Fila, FilaAccion, Grupo, NotaCoach } from "@/components/Grupo";
 import { adminEmails, isAdmin } from "@/lib/members";
 import { requireMember } from "@/lib/guard";
-import { cuestionarioPendiente, type Questionnaire } from "@/lib/profile";
+import { cuestionarioPendiente, respuestasQueFaltan, type Questionnaire } from "@/lib/profile";
 import { progresoDeFases, type Fase } from "@/lib/estrategia";
 import { onboardingDisponible } from "@/lib/onboarding";
 import { veAfiliados } from "@/lib/afiliados";
@@ -192,6 +192,13 @@ export default async function MiembrosPage() {
   // una pestaña, y una pestaña no se ve si no se busca.
   const faltaCuestionario = !admin && cuestionarioPendiente(profile);
 
+  // Y si lo entregó pero le quedan huecos, también se le dice, aparte y con
+  // otro tono: no es un deber pendiente, es que su pauta sale mejor con eso.
+  //
+  // Nunca los dos avisos a la vez: a quien todavía no lo ha entregado se le
+  // pide el cuestionario entero, no un recuento de casillas.
+  const huecosPerfil = faltaCuestionario || admin ? [] : respuestasQueFaltan(profile?.questionnaire);
+
   // Su recorrido. `null` mientras la coach no haya escrito las fases o no haya
   // marcado por cuál va: media estrategia a medio escribir no ayuda a nadie.
   const recorrido = admin ? null : progresoDeFases(fases, profile?.strategy_phase);
@@ -282,6 +289,28 @@ export default async function MiembrosPage() {
           )}
 
           {/* Cuestionario sin entregar: sin él su coach no puede empezar. */}
+          {huecosPerfil.length > 0 && (
+            <div className="rounded-[14px] bg-surface-2 border border-line px-4 py-3.5 mb-4 flex items-center justify-between gap-3 flex-wrap">
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-ink">
+                  {huecosPerfil.length === 1
+                    ? "Queda una pregunta por contestar en tu cuestionario"
+                    : `Quedan ${huecosPerfil.length} preguntas por contestar en tu cuestionario`}
+                </p>
+                <p className="text-[13px] text-ink-muted">
+                  {/* Se nombra la que más cambia la pauta: «11 preguntas» no mueve
+                      a nadie, «lo que te gusta comer» sí. */}
+                  {huecosPerfil.some((f) => f.id === "alimentos_base")
+                    ? "Entre ellas, qué alimentos te gustan: con eso tu plan se parece a lo que ya comes."
+                    : "Son las que tu coach usa para ajustarte el plan."}
+                </p>
+              </div>
+              <Link href="/miembros/perfil?tab=cuestionario" className="btn-outline text-sm px-4 !min-h-[40px] shrink-0">
+                Completarlo
+              </Link>
+            </div>
+          )}
+
           {faltaCuestionario && (
             <div className="rounded-[14px] bg-warn-soft px-4 py-3.5 mb-4 flex items-center justify-between gap-3 flex-wrap">
               <div className="min-w-0">
