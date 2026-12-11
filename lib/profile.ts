@@ -27,6 +27,15 @@ export type Field = {
   limite?: number;
   /** Apartado bajo el que se agrupa en el formulario y en la ficha. */
   grupo?: Grupo;
+  /**
+   * No se le reclama si la deja en blanco.
+   *
+   * Son las dos de la báscula: el peso sale de sus revisiones y el objetivo en
+   * kilos no le hace falta a nadie para cuadrar una pauta. Reclamar un dato
+   * que hemos marcado como opcional es la forma más rápida de que deje de
+   * hacer caso al aviso.
+   */
+  opcional?: boolean;
 };
 
 /**
@@ -59,10 +68,10 @@ export const PROFILE_FIELDS: Field[] = [
   },
   { id: "altura", label: "Altura (cm)", type: "number", grupo: "Sobre ti", ejemplo: "165" },
   {
-    id: "peso_actual", label: "Peso actual (kg) — opcional", type: "number", grupo: "Sobre ti", ejemplo: "68",
+    id: "peso_actual", label: "Peso actual (kg) — opcional", type: "number", grupo: "Sobre ti", ejemplo: "68", opcional: true,
     hint: "No es obligatorio. Si prefieres no pesarte, tu plan se hace igual con medidas y fotos.",
   },
-  { id: "peso_objetivo", label: "Peso objetivo (kg) — opcional", type: "number", grupo: "Sobre ti", ejemplo: "62" },
+  { id: "peso_objetivo", label: "Peso objetivo (kg) — opcional", type: "number", grupo: "Sobre ti", ejemplo: "62", opcional: true },
   {
     id: "objetivo", label: "Objetivo principal", type: "textarea", grupo: "Sobre ti", filas: 3,
     hint: "Con tus palabras y sin resumir: qué quieres conseguir, para cuándo y por qué. No hay respuestas mejores ni peores.",
@@ -217,6 +226,38 @@ export function questionnaireComplete(q: Questionnaire): boolean {
   return REQUIRED_QUESTIONNAIRE.every((k) => {
     if ((q[k] ?? "").toString().trim() !== "") return true;
     return k === "fecha_nacimiento" && (q.edad ?? "").trim() !== "";
+  });
+}
+
+/**
+ * Las preguntas del cuestionario que todavía no ha contestado.
+ *
+ * POR QUÉ EXISTE. El cuestionario pasó de 16 a 27 preguntas, y las 52 que lo
+ * habían rellenado antes se quedaron con las 11 nuevas en blanco. No era un
+ * fallo: `cuestionarioPendiente` las cuenta como entregadas a propósito, para
+ * no reabrirles «Completa tu cuestionario» por un cambio nuestro. El efecto
+ * secundario es que nadie les dijo nunca que hubiera preguntas nuevas, así que
+ * en diciembre de 2026 la más útil de todas para pautar —«alimentos que te
+ * gustan»— la habían contestado 2 de 52.
+ *
+ * Esto es lo que hace falta para decírselo sin volver a bloquearlas.
+ *
+ * DOS COSAS QUE NO CUENTA:
+ *
+ *  · Las marcadas `opcional`. Pedir lo que hemos dicho que no hace falta es
+ *    la forma más rápida de que el aviso deje de significar nada.
+ *
+ *  · La fecha de nacimiento de quien contestó la `edad` en el cuestionario
+ *    viejo. Ya nos dijo los años; el expediente los recupera de ahí. Un aviso
+ *    que reclama algo que ya contestó enseña a ignorar el aviso.
+ */
+export function respuestasQueFaltan(q: Questionnaire | null | undefined): Field[] {
+  const r = q ?? {};
+  const puesto = (k: string) => (r[k] ?? "").toString().trim() !== "";
+  return PROFILE_FIELDS.filter((f) => {
+    if (f.opcional || puesto(f.id)) return false;
+    if (f.id === "fecha_nacimiento" && puesto("edad")) return false;
+    return true;
   });
 }
 
