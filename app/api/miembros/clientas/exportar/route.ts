@@ -2,7 +2,8 @@
  * Descarga el expediente de una clienta, o de todas, para hacer las pautas.
  *
  * `?email=` una sola; sin `email`, todas las que tengan ficha.
- * `?formato=texto` lo devuelve legible en vez de en JSON.
+ * `?formato=texto` lo devuelve legible en vez de en JSON, y `?formato=pdf`
+ * para leerlo o imprimirlo.
  *
  * Lo pide el navegador de la coach con su sesión: no hay clave de API ni
  * acceso desde fuera. Es a propósito —ver el comentario de abajo— y es la
@@ -17,14 +18,16 @@ import { normalizeEmail, isValidEmail } from "@/lib/email";
 import { sbSelect, isMissingTable } from "@/lib/supabase";
 import { logActivity } from "@/lib/activity";
 import { expedienteDe, expedienteEnTexto, type EntradaExport } from "@/lib/exportar-clienta";
+import { pdfExpedientes } from "@/lib/pdf-expedientes";
 import type { Questionnaire } from "@/lib/profile";
 import type { ContractSignature, ContractTemplate } from "@/lib/contract";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // Con cuarenta clientas son cinco consultas y armar el fichero. Sobra, pero el
-// tope por defecto de 10 s se queda corto en cuanto crezca la lista.
-export const maxDuration = 60;
+// tope por defecto de 10 s se queda corto en cuanto crezca la lista. El PDF
+// además compone setenta y cuatro páginas, que es lo más lento de los tres.
+export const maxDuration = 120;
 
 type Prof = {
   email: string;
@@ -74,7 +77,9 @@ export async function GET(req: NextRequest) {
   if (pedido && !isValidEmail(soloUna)) {
     return NextResponse.json({ error: "Email no válido." }, { status: 400 });
   }
-  const comoTexto = req.nextUrl.searchParams.get("formato") === "texto";
+  const formato = req.nextUrl.searchParams.get("formato");
+  const comoTexto = formato === "texto";
+  const comoPdf = formato === "pdf";
 
   const filtro = soloUna ? `&email=eq.${encodeURIComponent(soloUna)}` : "";
   const filtroMiembro = soloUna ? `&member_email=eq.${encodeURIComponent(soloUna)}` : "";
@@ -144,6 +149,30 @@ export async function GET(req: NextRequest) {
 
   const hoy = new Date().toISOString().slice(0, 10);
   const nombre = soloUna ? soloUna.split("@")[0] : "todas";
+
+  if (comoPdf) {
+    let bytes: Uint8Array;
+    try {
+      bytes = await pdfExpedientes({
+        expedientes,
+        fecha: new Date(),
+        descargadoPor: me,
+        noDisponible,
+      });
+    } catch (e) {
+      // Un PDF a medias no se manda: con datos de salud, media ficha se lee
+      // como la ficha entera y lo que falta no se ve.
+      console.error("[exportar] pdf", e);
+      return NextResponse.json({ error: "No se ha podido montar el PDF." }, { status: 500 });
+    }
+    return new NextResponse(Buffer.from(bytes), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="fitconaurena-${nombre}-${hoy}.pdf"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  }
 
   if (comoTexto) {
     const cuerpo = [
