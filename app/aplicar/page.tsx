@@ -40,18 +40,21 @@ export default function AplicarPage() {
               className="font-black text-ink leading-[1.08] tracking-tight mb-5"
               style={{ fontSize: "clamp(2rem, 5vw, 3.4rem)" }}
             >
-              Te ayudo a perder <span className="text-brand">+9 kg</span> en tiempo
-              récord comiendo lo que te gusta
+              Te ayudo a perder <span className="text-brand whitespace-nowrap">+9 kg</span> en{" "}
+              <span className="text-brand">tiempo récord</span> comiendo{" "}
+              <span className="text-brand">lo que te gusta</span>
             </h1>
             <p className="section-sub max-w-lg mx-auto">
-              Sin pasar hambre, ni correr, ni matarte en el gym.
+              Sin <strong className="font-bold text-ink">pasar hambre</strong>, ni{" "}
+              <strong className="font-bold text-ink">correr</strong>, ni{" "}
+              <strong className="font-bold text-ink">matarte en el gym</strong>.
             </p>
           </div>
 
           {/* Franja de marca: método + garantía */}
           <div className="rounded-2xl bg-brand text-white text-center px-6 py-6 md:py-7 mb-12 max-w-xl mx-auto shadow-brand-glow">
             <p className="font-black leading-tight mb-3" style={{ fontSize: "clamp(1.15rem, 3vw, 1.7rem)" }}>
-              Con el método Fit con Aurena
+              Con el método RTV
             </p>
             <p className="font-extrabold text-sm md:text-base">
               ✅ Garantía de resultados bajo contrato legal:
