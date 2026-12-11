@@ -30,13 +30,17 @@ export default function ExportarExpedientes({ email }: { email?: string }) {
         <a href={`${base}${q}`} className="btn-brand text-sm px-5 py-2.5" download>
           Descargar JSON
         </a>
+        <a href={`${base}${q}${sep}formato=pdf`} className="btn-outline text-sm px-5 py-2.5" download>
+          Descargar PDF
+        </a>
         <a href={`${base}${q}${sep}formato=texto`} className="btn-outline text-sm px-5 py-2.5" download>
           Descargar en texto
         </a>
       </div>
       <p className="text-xs text-ink-subtle mt-3">
-        El JSON es para dárselo a un programa o a una IA. El texto es para leerlo o pegarlo en una
-        conversación.
+        El JSON es para dárselo a un programa o a una IA. El PDF es para leerlo o imprimirlo: cada
+        clienta empieza en una página nueva y lo que no ha contestado sale en rojo. El texto es para
+        pegarlo en una conversación.
       </p>
 
       <div className="mt-4 rounded-xl bg-warn-soft px-4 py-3">
