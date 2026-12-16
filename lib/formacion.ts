@@ -1,27 +1,37 @@
 /**
- * La formación: los vídeos del programa, ordenados por secciones.
+ * La formación: los vídeos del programa, ordenados por módulos.
  *
  * Aquí está la lógica y nada más —ni base de datos ni pantallas— para poder
  * probarla sola. Las pantallas le pasan lo que han leído y esto decide qué ve
  * cada clienta.
  *
- * DOS COSAS QUE NO SON DECORATIVAS:
+ * Un MÓDULO es lo que ella ve como un apartado —Onboarding, Camino al
+ * objetivo, Procesos, Extras— y dentro van sus vídeos. En la base de datos la
+ * tabla se sigue llamando `training_sections`: renombrarla sería una migración
+ * y no cambia ni una palabra de lo que se lee en pantalla.
  *
- *  · UNA SECCIÓN CERRADA NO MANDA SUS ENLACES AL NAVEGADOR. No basta con no
- *    dibujarla: un enlace de Vimeo que llega al HTML se puede leer desde el
+ * TRES COSAS QUE NO SON DECORATIVAS:
+ *
+ *  · UN MÓDULO CERRADO NO MANDA SUS ENLACES AL NAVEGADOR. No basta con no
+ *    dibujarlo: un enlace de Vimeo que llega al HTML se puede leer desde el
  *    código fuente de la página, y entonces «se abre en la semana 8» sería
  *    mentira. `montarFormacion` borra la dirección de los vídeos que todavía
  *    no le tocan, y la pantalla del reproductor vuelve a comprobarlo.
  *
- *  · EL CANDADO ES COMODIDAD, NO SEGURIDAD. Cierra la sección para que no se
+ *  · EL CANDADO ES COMODIDAD, NO SEGURIDAD. Cierra el módulo para que no se
  *    le vengan doce semanas encima el primer día. Lo que de verdad impide que
  *    el vídeo se reenvíe por WhatsApp lo tiene que hacer Vimeo en su servidor
  *    (ver el aviso de `supabase/formacion.sql`), no nosotros aquí.
+ *
+ *  · UN MÓDULO SIN VÍDEOS NO EXISTE PARA ELLA. La coach escribe primero el
+ *    índice y graba después; en el panel los ve todos, pero a una clienta no
+ *    se le enseña «Procesos · 0 vídeos», que no es un adelanto sino una
+ *    pantalla que parece rota.
  */
 
 import { fuenteDeVideo, urlDeReproductor, type FuenteVideo } from "@/lib/onboarding";
 
-export type SeccionFila = {
+export type ModuloFila = {
   id: string;
   title: string;
   description: string | null;
@@ -46,28 +56,28 @@ export type VideoVista = {
   descripcion: string | null;
   minutos: number | null;
   visto: boolean;
-  /** El vídeo, listo para incrustar. Null si su sección todavía no se abre. */
+  /** El vídeo, listo para incrustar. Null si su módulo todavía no se abre. */
   reproductor: string | null;
-  /** Cuál es dentro de su sección, empezando en 1. */
+  /** Cuál es dentro de su módulo, empezando en 1. */
   numero: number;
 };
 
-export type SeccionVista = {
+export type ModuloVista = {
   id: string;
   titulo: string;
   descripcion: string | null;
-  /** Qué número de sección es, empezando en 1. */
+  /** Qué número de módulo es, empezando en 1. */
   numero: number;
   videos: VideoVista[];
   vistos: number;
   minutos: number;
-  /** Null = siempre abierta. */
+  /** Null = siempre abierto. */
   seAbreEnLaSemana: number | null;
-  abierta: boolean;
+  abierto: boolean;
 };
 
 export type Formacion = {
-  secciones: SeccionVista[];
+  modulos: ModuloVista[];
   /** Vídeos vistos y vídeos que ya puede ver. */
   vistos: number;
   total: number;
@@ -102,32 +112,32 @@ function porPosicion<T extends { position: number | null }>(filas: T[]): T[] {
  * Lo que ve una clienta.
  *
  * `vistos` son los ids de los vídeos que ya tiene marcados. `semana` es la
- * suya: una sección con `unlock_week` mayor sale cerrada y SIN enlaces.
+ * suya: un módulo con `unlock_week` mayor sale cerrado y SIN enlaces.
  */
 export function montarFormacion(datos: {
-  secciones: SeccionFila[];
+  modulos: ModuloFila[];
   videos: VideoFila[];
   vistos: Iterable<string>;
   semana: number;
 }): Formacion {
   const yaVistos = new Set(datos.vistos);
-  const porSeccion = new Map<string, VideoFila[]>();
+  const porModulo = new Map<string, VideoFila[]>();
   for (const v of datos.videos) {
-    const l = porSeccion.get(v.section_id);
+    const l = porModulo.get(v.section_id);
     if (l) l.push(v);
-    else porSeccion.set(v.section_id, [v]);
+    else porModulo.set(v.section_id, [v]);
   }
 
   let vistos = 0;
   let total = 0;
 
-  const secciones = porPosicion(datos.secciones).map((s, i): SeccionVista => {
-    const abierta = s.unlock_week === null || s.unlock_week === undefined || datos.semana >= s.unlock_week;
-    const crudos = porPosicion(porSeccion.get(s.id) ?? []);
+  const todos = porPosicion(datos.modulos).map((s): Omit<ModuloVista, "numero"> => {
+    const abierto = s.unlock_week === null || s.unlock_week === undefined || datos.semana >= s.unlock_week;
+    const crudos = porPosicion(porModulo.get(s.id) ?? []);
 
     const videos = crudos.map((v, j): VideoVista => {
       const visto = yaVistos.has(v.id);
-      if (abierta) {
+      if (abierto) {
         total += 1;
         if (visto) vistos += 1;
       }
@@ -139,7 +149,7 @@ export function montarFormacion(datos: {
         minutos: v.minutes ?? null,
         visto,
         // Sin enlace si no le toca: ver el comentario de arriba.
-        reproductor: abierta && fuente ? urlDeReproductor(fuente) : null,
+        reproductor: abierto && fuente ? urlDeReproductor(fuente) : null,
         numero: j + 1,
       };
     });
@@ -148,37 +158,51 @@ export function montarFormacion(datos: {
       id: s.id,
       titulo: s.title,
       descripcion: s.description,
-      numero: i + 1,
       videos,
       vistos: videos.filter((v) => v.visto).length,
       minutos: videos.reduce((n, v) => n + (v.minutos ?? 0), 0),
-      seAbreEnLaSemana: abierta ? null : s.unlock_week ?? null,
-      abierta,
+      seAbreEnLaSemana: abierto ? null : s.unlock_week ?? null,
+      abierto,
     };
   });
 
-  return { secciones, vistos, total, pct: total > 0 ? Math.round((vistos / total) * 100) : 0 };
+  /*
+   * UN MÓDULO SIN VÍDEOS NO SE LE ENSEÑA A ELLA.
+   *
+   * La coach crea los módulos antes de tener los vídeos —primero el índice,
+   * luego se van grabando— y en el panel los sigue viendo todos. Lo que no
+   * tiene sentido es que a una clienta le aparezca «Procesos · 0 vídeos»
+   * durante dos semanas: eso no es un adelanto, parece una pantalla rota.
+   *
+   * La numeración se hace DESPUÉS de quitarlos, para que lo que ella lee sea
+   * 1, 2, 3 y no 1, 3, 6.
+   */
+  const modulos = todos
+    .filter((m) => m.videos.length > 0)
+    .map((m, i): ModuloVista => ({ ...m, numero: i + 1 }));
+
+  return { modulos, vistos, total, pct: total > 0 ? Math.round((vistos / total) * 100) : 0 };
 }
 
 /**
  * Un vídeo concreto y el siguiente, para la pantalla del reproductor.
  *
- * Devuelve null si el vídeo no existe o si su sección todavía no se abre: esa
+ * Devuelve null si el vídeo no existe o si su módulo todavía no se abre: esa
  * es la segunda comprobación del candado, la que impide entrar por la
  * dirección directa aunque la lista no lo enseñe.
  */
 export function videoParaVer(f: Formacion, id: string): {
-  seccion: SeccionVista;
+  modulo: ModuloVista;
   video: VideoVista;
   siguiente: { id: string; titulo: string } | null;
 } | null {
-  for (const s of f.secciones) {
+  for (const s of f.modulos) {
     const i = s.videos.findIndex((v) => v.id === id);
     if (i < 0) continue;
-    if (!s.abierta) return null;
+    if (!s.abierto) return null;
     const sig = s.videos[i + 1];
     return {
-      seccion: s,
+      modulo: s,
       video: s.videos[i],
       siguiente: sig ? { id: sig.id, titulo: sig.titulo } : null,
     };
@@ -186,16 +210,19 @@ export function videoParaVer(f: Formacion, id: string): {
   return null;
 }
 
-/** «4 vídeos · 18 min», o lo que haya. Sin inventar lo que no se sabe. */
-export function resumenSeccion(s: SeccionVista): string {
+/**
+ * «4 vídeos · 18 min · 2 vistos», o lo que haya. Sin inventar lo que no sabe.
+ *
+ * No contempla el módulo sin vídeos porque aquí no llega: `montarFormacion` lo
+ * deja fuera de lo que ella ve.
+ */
+export function resumenModulo(s: ModuloVista): string {
   const trozos = [`${s.videos.length} vídeo${s.videos.length === 1 ? "" : "s"}`];
   if (s.minutos > 0) trozos.push(`${s.minutos} min`);
-  if (!s.abierta) {
-    trozos.push(s.seAbreEnLaSemana ? `se abre en la semana ${s.seAbreEnLaSemana}` : "cerrada");
-  } else if (s.videos.length === 0) {
-    trozos.push("todavía vacía");
+  if (!s.abierto) {
+    trozos.push(s.seAbreEnLaSemana ? `se abre en la semana ${s.seAbreEnLaSemana}` : "cerrado");
   } else if (s.vistos === s.videos.length) {
-    trozos.push("completada");
+    trozos.push("completado");
   } else if (s.vistos > 0) {
     trozos.push(`${s.vistos} visto${s.vistos === 1 ? "" : "s"}`);
   } else {
@@ -226,7 +253,7 @@ export function textoObligatorio(v: unknown, max = MAX_TITULO): string | null {
   return s || null;
 }
 
-/** Texto opcional, recortado. Null si viene vacío: así no se guardan cadenas vacías. */
+/** Texto opcional, recortado. Null si viene vacío: así no se guardan cadenas vacíos. */
 export function textoOpcional(v: unknown, max = MAX_DESCRIPCION): string | null {
   if (typeof v !== "string") return null;
   const s = v.trim().slice(0, max);
@@ -234,9 +261,9 @@ export function textoOpcional(v: unknown, max = MAX_DESCRIPCION): string | null 
 }
 
 /**
- * Un número de semana para abrir una sección, o null.
+ * Un número de semana para abrir un módulo, o null.
  *
- * Fuera de 2..52 se descarta: la semana 1 es «siempre abierta» y se guarda
+ * Fuera de 2..52 se descarta: la semana 1 es «siempre abierto» y se guarda
  * como null, y por encima de un año no es un candado, es un olvido.
  */
 export function semanaDeApertura(v: unknown): number | null {

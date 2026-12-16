@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { SeccionFila, VideoFila } from "@/lib/formacion";
+import type { ModuloFila, VideoFila } from "@/lib/formacion";
 
 /**
- * El panel de la formación: crear secciones, pegar vídeos y ordenarlos.
+ * El panel de la formación: crear módulos, pegar vídeos y ordenarlos.
  *
  * Todo pasa por `/api/miembros/formacion`, que vuelve a comprobar quién llama:
  * esconder un botón no es una cerradura.
@@ -15,19 +15,19 @@ import type { SeccionFila, VideoFila } from "@/lib/formacion";
  * Dos flechas hacen lo mismo, se entienden solas y funcionan en todas partes.
  */
 
-type Props = { secciones: SeccionFila[]; videos: VideoFila[] };
+type Props = { modulos: ModuloFila[]; videos: VideoFila[] };
 
 const vacío = { title: "", description: "", url: "", minutes: "", unlock_week: "" };
 
-export default function GestionarFormacion({ secciones, videos }: Props) {
+export default function GestionarFormacion({ modulos, videos }: Props) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Qué formulario está abierto: `nueva-seccion`, `video:<idSección>`, `editar:<id>`. */
+  /** Qué formulario está abierto: `nuevo-modulo`, `video:<idMódulo>`, `editar:<id>`. */
   const [abierto, setAbierto] = useState<string | null>(null);
   const [campos, setCampos] = useState({ ...vacío });
 
-  const porSeccion = (id: string) => videos.filter((v) => v.section_id === id);
+  const porModulo = (id: string) => videos.filter((v) => v.section_id === id);
 
   async function llamar(metodo: string, cuerpo?: unknown, query = "") {
     setOcupado(true);
@@ -57,7 +57,7 @@ export default function GestionarFormacion({ secciones, videos }: Props) {
 
   /** Intercambia la posición de dos elementos de la misma lista. */
   async function mover(
-    clave: "seccion" | "video",
+    clave: "modulo" | "video",
     lista: { id: string; position: number | null }[],
     i: number,
     delta: number,
@@ -111,8 +111,8 @@ export default function GestionarFormacion({ secciones, videos }: Props) {
         </p>
       )}
 
-      {secciones.map((s, i) => {
-        const vs = porSeccion(s.id);
+      {modulos.map((s, i) => {
+        const vs = porModulo(s.id);
         return (
           <div key={s.id} className="overflow-hidden rounded-[var(--r-card)] bg-surface shadow-card">
             <div className="flex items-center gap-3 bg-surface-2 px-4 py-3">
@@ -123,13 +123,19 @@ export default function GestionarFormacion({ secciones, videos }: Props) {
                 <span className="block text-[14px] font-bold leading-snug text-ink">{s.title}</span>
                 <span className="block text-[11px] font-semibold text-ink-subtle">
                   {vs.length} vídeo{vs.length === 1 ? "" : "s"}
-                  {s.unlock_week ? ` · se abre en la semana ${s.unlock_week}` : " · abierta desde el primer día"}
+                  {/* Un módulo sin vídeos no se le enseña a ella: se puede
+                      crear el índice entero hoy e ir grabando sin que vea
+                      cáscaras vacías. Aquí hay que decirlo, o parece que no
+                      se ha guardado. */}
+                  {vs.length === 0
+                    ? " · todavía no lo ve ninguna clienta"
+                    : s.unlock_week ? ` · se abre en la semana ${s.unlock_week}` : " · abierto desde el primer día"}
                 </span>
               </span>
               <div className="flex shrink-0 items-center gap-1">
-                <button type="button" disabled={ocupado || i === 0} onClick={() => mover("seccion", secciones, i, -1)}
+                <button type="button" disabled={ocupado || i === 0} onClick={() => mover("modulo", modulos, i, -1)}
                   aria-label={`Subir ${s.title}`} className="grid h-9 w-9 place-items-center rounded-[10px] text-ink-muted hover:bg-surface disabled:opacity-30">↑</button>
-                <button type="button" disabled={ocupado || i === secciones.length - 1} onClick={() => mover("seccion", secciones, i, 1)}
+                <button type="button" disabled={ocupado || i === modulos.length - 1} onClick={() => mover("modulo", modulos, i, 1)}
                   aria-label={`Bajar ${s.title}`} className="grid h-9 w-9 place-items-center rounded-[10px] text-ink-muted hover:bg-surface disabled:opacity-30">↓</button>
                 <button type="button" disabled={ocupado}
                   onClick={() => {
@@ -150,7 +156,7 @@ export default function GestionarFormacion({ secciones, videos }: Props) {
                   <input id={`w-${s.id}`} type="number" min={2} max={52} className={entrada} {...campo("unlock_week")} /></div>
                 <div className="flex items-center gap-3">
                   <button type="button" disabled={ocupado} className="btn-brand text-sm px-5 py-2.5"
-                    onClick={() => llamar("PATCH", { seccion: { id: s.id, title: campos.title, description: campos.description, unlock_week: campos.unlock_week } })}>
+                    onClick={() => llamar("PATCH", { modulo: { id: s.id, title: campos.title, description: campos.description, unlock_week: campos.unlock_week } })}>
                     Guardar
                   </button>
                   <button type="button" disabled={ocupado} className="text-[13px] font-semibold text-danger"
@@ -158,9 +164,9 @@ export default function GestionarFormacion({ secciones, videos }: Props) {
                       const aviso = vs.length > 0
                         ? `Se borrará «${s.title}» y sus ${vs.length} vídeo${vs.length === 1 ? "" : "s"}. Los vídeos siguen en Vimeo: lo que se borra es la lista.`
                         : `Se borrará «${s.title}».`;
-                      if (confirm(aviso)) llamar("DELETE", undefined, `?seccion=${s.id}`);
+                      if (confirm(aviso)) llamar("DELETE", undefined, `?modulo=${s.id}`);
                     }}>
-                    Borrar la sección
+                    Borrar el módulo
                   </button>
                 </div>
               </div>
@@ -247,11 +253,13 @@ export default function GestionarFormacion({ secciones, videos }: Props) {
         );
       })}
 
-      {abierto === "nueva-seccion" ? (
+      {abierto === "nuevo-modulo" ? (
         <div className="card-dark !transform-none flex flex-col gap-3">
-          <h2 className="text-[15px] font-bold text-ink">Nueva sección</h2>
+          <h2 className="text-[15px] font-bold text-ink">Nuevo módulo</h2>
           <div><label className={etiqueta} htmlFor="ns-t">Título</label>
-            <input id="ns-t" className={entrada} {...campo("title")} placeholder="2 · Entrenamiento" /></div>
+            {/* Sin número delante: el número lo pone la pantalla sola, y
+                escribirlo aquí sale «2 · 2 · Camino al objetivo». */}
+            <input id="ns-t" className={entrada} {...campo("title")} placeholder="Camino al objetivo" /></div>
           <div><label className={etiqueta} htmlFor="ns-d">De qué va (opcional)</label>
             <textarea id="ns-d" rows={2} className={entrada} {...campo("description")} /></div>
           <div><label className={etiqueta} htmlFor="ns-w">Se abre en la semana (vacío = desde el primer día)</label>
@@ -262,16 +270,16 @@ export default function GestionarFormacion({ secciones, videos }: Props) {
             </p></div>
           <div className="flex items-center gap-3">
             <button type="button" disabled={ocupado} className="btn-brand text-sm px-5 py-2.5"
-              onClick={() => llamar("POST", { seccion: { title: campos.title, description: campos.description, unlock_week: campos.unlock_week } })}>
-              Crear la sección
+              onClick={() => llamar("POST", { modulo: { title: campos.title, description: campos.description, unlock_week: campos.unlock_week } })}>
+              Crear el módulo
             </button>
             <button type="button" className="text-[13px] font-semibold text-ink-muted" onClick={() => setAbierto(null)}>Cancelar</button>
           </div>
         </div>
       ) : (
         <button type="button" disabled={ocupado} className="btn-outline self-start text-sm px-5 py-2.5"
-          onClick={() => { setAbierto("nueva-seccion"); setCampos({ ...vacío }); }}>
-          + Nueva sección
+          onClick={() => { setAbierto("nuevo-modulo"); setCampos({ ...vacío }); }}>
+          + Nuevo módulo
         </button>
       )}
     </div>

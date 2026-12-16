@@ -25,7 +25,7 @@ export default async function GestionarFormacionPage() {
   const email = await requireMember();
   if (!(await puedeGestionarClientas(email))) redirect("/miembros/formacion");
 
-  const { secciones, videos, faltanTablas } = await cargarFormacionCompleta();
+  const { modulos, videos, faltanTablas } = await cargarFormacionCompleta();
 
   return (
     <>
@@ -36,8 +36,8 @@ export default async function GestionarFormacionPage() {
             <div className="min-w-0 flex-1">
               <h1 className="page-title mb-1">Formación</h1>
               <p className="text-[17px] text-ink-muted">
-                {videos.length} vídeo{videos.length === 1 ? "" : "s"} en {secciones.length}{" "}
-                {secciones.length === 1 ? "sección" : "secciones"}.
+                {videos.length} vídeo{videos.length === 1 ? "" : "s"} en {modulos.length}{" "}
+                {modulos.length === 1 ? "módulo" : "módulos"}.
               </p>
             </div>
             <Link href="/miembros/formacion" className="btn-outline shrink-0 px-4 py-2 text-sm">
@@ -56,7 +56,7 @@ export default async function GestionarFormacionPage() {
               </p>
             </div>
           ) : (
-            <GestionarFormacion secciones={secciones} videos={videos} />
+            <GestionarFormacion modulos={modulos} videos={videos} />
           )}
         </div>
       </main>

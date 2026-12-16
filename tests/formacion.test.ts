@@ -1,8 +1,8 @@
 /**
- * La formación por secciones.
+ * La formación por módulos.
  *
  * Lo que más se vigila aquí no es que la lista salga bien, sino que una
- * sección cerrada NO mande sus enlaces al navegador. Un enlace de Vimeo en el
+ * módulo cerrado NO mande sus enlaces al navegador. Un enlace de Vimeo en el
  * HTML se lee desde el código fuente de la página: si viajara, «se abre en la
  * semana 8» sería una frase bonita y nada más.
  *
@@ -15,9 +15,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  enlaceDeVideo, minutosDeVideo, montarFormacion, resumenSeccion, semanaDeApertura,
+  enlaceDeVideo, minutosDeVideo, montarFormacion, resumenModulo, semanaDeApertura,
   semanaDeLaClienta, textoObligatorio, textoOpcional, videoParaVer,
-  type SeccionFila, type VideoFila,
+  type ModuloFila, type VideoFila,
 } from "../lib/formacion";
 
 const raiz = join(import.meta.dirname ?? ".", "..");
@@ -34,7 +34,7 @@ const soloCodigo = (p: string) =>
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/(^|[^:\w])\/\/.*$/gm, "$1");
 
-const SECCIONES: SeccionFila[] = [
+const MODULOS: ModuloFila[] = [
   { id: "s1", title: "Empieza aquí", description: "Lo primero.", position: 0, unlock_week: null },
   { id: "s2", title: "Entrenamiento", description: null, position: 1, unlock_week: null },
   { id: "s3", title: "Mentalidad", description: null, position: 2, unlock_week: 8 },
@@ -47,14 +47,14 @@ const VIDEOS: VideoFila[] = [
 ];
 
 const monta = (semana: number, vistos: string[] = []) =>
-  montarFormacion({ secciones: SECCIONES, videos: VIDEOS, vistos, semana });
+  montarFormacion({ modulos: MODULOS, videos: VIDEOS, vistos, semana });
 
-test("UNA SECCIÓN CERRADA NO MANDA SUS ENLACES AL NAVEGADOR", () => {
+test("UN MÓDULO CERRADO NO MANDA SUS ENLACES AL NAVEGADOR", () => {
   const f = monta(3);
-  const cerrada = f.secciones.find((s) => s.id === "s3");
-  assert.ok(cerrada, "falta la sección cerrada");
-  assert.equal(cerrada.abierta, false);
-  for (const v of cerrada.videos) {
+  const cerrado = f.modulos.find((s) => s.id === "s3");
+  assert.ok(cerrado, "falta el módulo cerrado");
+  assert.equal(cerrado.abierto, false);
+  for (const v of cerrado.videos) {
     assert.equal(v.reproductor, null, `«${v.titulo}» viaja con su enlace puesto`);
   }
   // Y el identificador del vídeo tampoco aparece en ninguna dirección.
@@ -77,10 +77,10 @@ test("la llave de un vídeo privado llega al reproductor", () => {
   // Sin pasarla, el reproductor devuelve un vídeo que no se puede ver, y el
   // fallo parece del móvil de la clienta.
   const f = monta(1);
-  const v = f.secciones[0].videos[0];
+  const v = f.modulos[0].videos[0];
   assert.match(v.reproductor ?? "", /h=2b6fe4e656/);
   // Y uno sin llave no se inventa ninguna.
-  const sinLlave = f.secciones[1].videos[0];
+  const sinLlave = f.modulos[1].videos[0];
   assert.doesNotMatch(sinLlave.reproductor ?? "", /h=/);
 });
 
@@ -93,7 +93,7 @@ test("el progreso solo cuenta lo que ya puede ver", () => {
   assert.equal(f.pct, 33);
 });
 
-test("un vídeo visto hace meses sigue contando cuando su sección se abre", () => {
+test("un vídeo visto hace meses sigue contando cuando su módulo se abre", () => {
   const f = monta(9, ["v1", "v4"]);
   assert.equal(f.total, 4);
   assert.equal(f.vistos, 2);
@@ -101,25 +101,52 @@ test("un vídeo visto hace meses sigue contando cuando su sección se abre", () 
 
 test("el orden es el que puso la coach, no el del alfabeto", () => {
   const revuelto = montarFormacion({
-    secciones: [SECCIONES[2], SECCIONES[0], SECCIONES[1]],
-    videos: [VIDEOS[1], VIDEOS[0]],
+    modulos: [MODULOS[2], MODULOS[0], MODULOS[1]],
+    // Revueltos los tres módulos y revueltos sus vídeos. Cada módulo lleva los
+    // suyos: uno sin vídeos no se enseña, y aquí se mira el orden.
+    videos: [VIDEOS[3], VIDEOS[1], VIDEOS[0], VIDEOS[2]],
     vistos: [],
     semana: 1,
   });
-  assert.deepEqual(revuelto.secciones.map((s) => s.id), ["s1", "s2", "s3"]);
-  assert.deepEqual(revuelto.secciones[0].videos.map((v) => v.id), ["v1", "v2"]);
+  assert.deepEqual(revuelto.modulos.map((s) => s.id), ["s1", "s2", "s3"]);
+  assert.deepEqual(revuelto.modulos[0].videos.map((v) => v.id), ["v1", "v2"]);
   // Y el número que se enseña es la posición, no un dato guardado.
-  assert.deepEqual(revuelto.secciones.map((s) => s.numero), [1, 2, 3]);
+  assert.deepEqual(revuelto.modulos.map((s) => s.numero), [1, 2, 3]);
 });
 
-test("el resumen de una sección no inventa lo que no sabe", () => {
+test("el resumen de un módulo no inventa lo que no sabe", () => {
   const f = monta(3, ["v1", "v2"]);
-  assert.match(resumenSeccion(f.secciones[0]), /2 vídeos · 10 min · completada/);
-  assert.match(resumenSeccion(f.secciones[1]), /sin empezar/);
-  assert.match(resumenSeccion(f.secciones[2]), /se abre en la semana 8/);
-  // Una sección sin vídeos lo dice, en vez de parecer completada.
-  const vacia = montarFormacion({ secciones: [SECCIONES[0]], videos: [], vistos: [], semana: 1 });
-  assert.match(resumenSeccion(vacia.secciones[0]), /todavía vacía/);
+  assert.match(resumenModulo(f.modulos[0]), /2 vídeos · 10 min · completado/);
+  assert.match(resumenModulo(f.modulos[1]), /sin empezar/);
+  assert.match(resumenModulo(f.modulos[2]), /se abre en la semana 8/);
+});
+
+/*
+ * El índice se escribe entero antes de grabar: la coach crea «Procesos» hoy y
+ * sube sus vídeos la semana que viene. Mientras tanto, a una clienta no se le
+ * enseña el módulo, porque «Procesos · 0 vídeos» no parece un adelanto, parece
+ * que la pantalla está rota.
+ */
+const VACIO: ModuloFila = { id: "s4", title: "Procesos", description: null, position: 3, unlock_week: null };
+
+test("un módulo sin vídeos todavía no existe para ella", () => {
+  const f = montarFormacion({ modulos: [...MODULOS, VACIO], videos: VIDEOS, vistos: [], semana: 1 });
+  assert.equal(f.modulos.find((m) => m.id === "s4"), undefined, "le sale un módulo vacío");
+  // Y uno cerrado y vacío tampoco se cuela por el otro lado.
+  const soloVacios = montarFormacion({
+    modulos: [VACIO, { ...VACIO, id: "s5", unlock_week: 8 }],
+    videos: [], vistos: [], semana: 1,
+  });
+  assert.deepEqual(soloVacios.modulos, []);
+  assert.equal(soloVacios.total, 0);
+});
+
+test("los números que ella lee no saltan por un módulo vacío", () => {
+  // «Procesos» se cuela en medio, sin vídeos: ella sigue leyendo 1, 2, 3.
+  const enMedio: ModuloFila = { ...VACIO, position: 1 };
+  const f = montarFormacion({ modulos: [...MODULOS, enMedio], videos: VIDEOS, vistos: [], semana: 9 });
+  assert.deepEqual(f.modulos.map((m) => m.numero), [1, 2, 3]);
+  assert.deepEqual(f.modulos.map((m) => m.id), ["s1", "s2", "s3"]);
 });
 
 test("la primera semana es la 1, no la 0", () => {
@@ -149,7 +176,7 @@ test("un enlace que no es un vídeo no se guarda", () => {
 });
 
 test("los números raros se descartan en vez de guardarse", () => {
-  // La semana 1 es «siempre abierta» y eso se guarda como null, no como 1.
+  // La semana 1 es «siempre abierto» y eso se guarda como null, no como 1.
   assert.equal(semanaDeApertura(1), null);
   assert.equal(semanaDeApertura(""), null);
   assert.equal(semanaDeApertura(null), null);
@@ -168,7 +195,7 @@ test("un título vacío no pasa, y uno largo se recorta", () => {
   assert.equal(textoObligatorio(null), null);
   assert.equal(textoObligatorio("Cómo calentar"), "Cómo calentar");
   assert.equal(textoObligatorio("x".repeat(500))?.length, 120);
-  // Opcional vacío es null, no cadena vacía: así no se guarda basura.
+  // Opcional vacío es null, no cadena vacío: así no se guarda basura.
   assert.equal(textoOpcional(""), null);
   assert.equal(textoOpcional("  algo  "), "algo");
 });
