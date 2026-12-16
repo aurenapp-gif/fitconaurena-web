@@ -1,5 +1,5 @@
 /**
- * Las secciones y los vídeos de la formación: crear, cambiar, mover y borrar.
+ * Los módulos y los vídeos de la formación: crear, cambiar, mover y borrar.
  *
  * Solo el equipo que trabaja con las clientas. Una clienta no escribe aquí: su
  * única escritura en toda la formación es marcar un vídeo como visto, y eso va
@@ -46,31 +46,31 @@ async function siguientePosicion(tabla: string, filtro = ""): Promise<number> {
   return (filas[0]?.position ?? 0) + 1;
 }
 
-/** Crea una sección (`{ seccion: {...} }`) o un vídeo (`{ video: {...} }`). */
+/** Crea un módulo (`{ modulo: {...} }`) o un vídeo (`{ video: {...} }`). */
 export async function POST(req: NextRequest) {
   const q = await quien(req);
   if ("no" in q) return q.no;
 
-  let data: { seccion?: Record<string, unknown>; video?: Record<string, unknown> };
+  let data: { modulo?: Record<string, unknown>; video?: Record<string, unknown> };
   try { data = await req.json(); } catch { return NextResponse.json({ error: "Datos inválidos." }, { status: 400 }); }
 
   try {
-    if (data.seccion) {
-      const title = textoObligatorio(data.seccion.title);
-      if (!title) return NextResponse.json({ error: "Ponle un título a la sección." }, { status: 400 });
+    if (data.modulo) {
+      const title = textoObligatorio(data.modulo.title);
+      if (!title) return NextResponse.json({ error: "Ponle un título al módulo." }, { status: 400 });
       const fila = await sbInsert<{ id: string }>("training_sections", {
         title,
-        description: textoOpcional(data.seccion.description),
-        unlock_week: semanaDeApertura(data.seccion.unlock_week),
+        description: textoOpcional(data.modulo.description),
+        unlock_week: semanaDeApertura(data.modulo.unlock_week),
         position: await siguientePosicion("training_sections"),
         created_by: q.me,
       });
-      logActivity(q.me, "formacion_editada", `sección: ${title}`).catch(() => {});
+      logActivity(q.me, "formacion_editada", `módulo: ${title}`).catch(() => {});
       return NextResponse.json({ ok: true, id: fila?.id ?? null });
     }
 
     if (data.video) {
-      if (!esId(data.video.section_id)) return NextResponse.json({ error: "Elige la sección." }, { status: 400 });
+      if (!esId(data.video.section_id)) return NextResponse.json({ error: "Elige el módulo." }, { status: 400 });
       const title = textoObligatorio(data.video.title);
       if (!title) return NextResponse.json({ error: "Ponle un título al vídeo." }, { status: 400 });
       const enlace = enlaceDeVideo(data.video.url);
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
 }
 
 /**
- * Cambia una sección o un vídeo, o lo mueve de sitio.
+ * Cambia un módulo o un vídeo, o lo mueve de sitio.
  *
  * Solo se escriben los campos que vienen: un formulario que no enseña la
  * semana de apertura no debe borrarla sin querer.
@@ -111,11 +111,11 @@ export async function PATCH(req: NextRequest) {
   const q = await quien(req);
   if ("no" in q) return q.no;
 
-  let data: { seccion?: Record<string, unknown>; video?: Record<string, unknown> };
+  let data: { modulo?: Record<string, unknown>; video?: Record<string, unknown> };
   try { data = await req.json(); } catch { return NextResponse.json({ error: "Datos inválidos." }, { status: 400 }); }
 
-  const cambio = data.seccion ?? data.video;
-  const esSeccion = Boolean(data.seccion);
+  const cambio = data.modulo ?? data.video;
+  const esModulo = Boolean(data.modulo);
   if (!cambio || !esId(cambio.id)) return NextResponse.json({ error: "Datos inválidos." }, { status: 400 });
 
   const patch: Record<string, unknown> = {};
@@ -131,7 +131,7 @@ export async function PATCH(req: NextRequest) {
     patch.position = n;
   }
 
-  if (esSeccion) {
+  if (esModulo) {
     if ("unlock_week" in cambio) patch.unlock_week = semanaDeApertura(cambio.unlock_week);
   } else {
     if ("minutes" in cambio) patch.minutes = minutosDeVideo(cambio.minutes);
@@ -141,7 +141,7 @@ export async function PATCH(req: NextRequest) {
       patch.url = enlace.url;
     }
     if ("section_id" in cambio) {
-      if (!esId(cambio.section_id)) return NextResponse.json({ error: "Sección no válida." }, { status: 400 });
+      if (!esId(cambio.section_id)) return NextResponse.json({ error: "Módulo no válida." }, { status: 400 });
       patch.section_id = cambio.section_id;
     }
   }
@@ -149,21 +149,21 @@ export async function PATCH(req: NextRequest) {
   if (Object.keys(patch).length === 0) return NextResponse.json({ error: "No hay nada que cambiar." }, { status: 400 });
 
   try {
-    await sbUpdate(esSeccion ? "training_sections" : "training_videos", `id=eq.${cambio.id}`, patch);
+    await sbUpdate(esModulo ? "training_sections" : "training_videos", `id=eq.${cambio.id}`, patch);
   } catch (err) {
     console.error("[formacion] cambiar", err);
     if (isMissingTable(err)) return faltaLaTabla();
     return NextResponse.json({ error: "No se pudo guardar." }, { status: 500 });
   }
 
-  logActivity(q.me, "formacion_editada", `${esSeccion ? "sección" : "vídeo"} ${cambio.id}`).catch(() => {});
+  logActivity(q.me, "formacion_editada", `${esModulo ? "módulo" : "vídeo"} ${cambio.id}`).catch(() => {});
   return NextResponse.json({ ok: true });
 }
 
 /**
- * Borra una sección (`?seccion=`) o un vídeo (`?video=`).
+ * Borra un módulo (`?modulo=`) o un vídeo (`?video=`).
  *
- * Borrar una sección se lleva sus vídeos por delante —lo dice el `on delete
+ * Borrar un módulo se lleva sus vídeos por delante —lo dice el `on delete
  * cascade` de la tabla— así que la pantalla avisa de cuántos antes de pedirlo.
  */
 export async function DELETE(req: NextRequest) {
@@ -171,13 +171,13 @@ export async function DELETE(req: NextRequest) {
   if ("no" in q) return q.no;
 
   const p = new URL(req.url).searchParams;
-  const seccion = p.get("seccion");
+  const modulo = p.get("modulo");
   const video = p.get("video");
 
   try {
-    if (esId(seccion)) {
-      await sbDelete("training_sections", `id=eq.${seccion}`);
-      logActivity(q.me, "formacion_editada", `borrada sección ${seccion}`).catch(() => {});
+    if (esId(modulo)) {
+      await sbDelete("training_sections", `id=eq.${modulo}`);
+      logActivity(q.me, "formacion_editada", `borrado módulo ${modulo}`).catch(() => {});
       return NextResponse.json({ ok: true });
     }
     if (esId(video)) {

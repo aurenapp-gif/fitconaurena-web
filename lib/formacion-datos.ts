@@ -9,7 +9,7 @@
 
 import { sbSelect, isMissingTable } from "@/lib/supabase";
 import {
-  montarFormacion, semanaDeLaClienta, type Formacion, type SeccionFila, type VideoFila,
+  montarFormacion, semanaDeLaClienta, type Formacion, type ModuloFila, type VideoFila,
 } from "@/lib/formacion";
 
 export type FormacionCargada = Formacion & {
@@ -18,7 +18,7 @@ export type FormacionCargada = Formacion & {
   semana: number;
 };
 
-const VACIA = { secciones: [], vistos: 0, total: 0, pct: 0 };
+const VACIA = { modulos: [], vistos: 0, total: 0, pct: 0 };
 
 export async function cargarFormacion(email: string): Promise<FormacionCargada> {
   let faltanTablas = false;
@@ -28,11 +28,11 @@ export async function cargarFormacion(email: string): Promise<FormacionCargada> 
     return [];
   };
 
-  const [secciones, videos, vistas, perfiles] = await Promise.all([
-    sbSelect<SeccionFila>(
+  const [modulos, videos, vistas, perfiles] = await Promise.all([
+    sbSelect<ModuloFila>(
       "training_sections",
       "select=id,title,description,position,unlock_week&order=position.asc",
-    ).catch(caer<SeccionFila>("secciones")),
+    ).catch(caer<ModuloFila>("módulos")),
     sbSelect<VideoFila>(
       "training_videos",
       "select=id,section_id,title,description,url,minutes,position&order=position.asc",
@@ -51,7 +51,7 @@ export async function cargarFormacion(email: string): Promise<FormacionCargada> 
   if (faltanTablas) return { ...VACIA, faltanTablas: true, semana };
 
   const f = montarFormacion({
-    secciones,
+    modulos,
     videos,
     vistos: vistas.map((v) => v.video_id),
     semana,
@@ -60,13 +60,13 @@ export async function cargarFormacion(email: string): Promise<FormacionCargada> 
 }
 
 /**
- * Lo mismo para el panel: todas las secciones y vídeos, sin candado.
+ * Lo mismo para el panel: todos los módulos y vídeos, sin candado.
  *
  * La coach ve la formación entera porque es la suya; el candado es para que a
  * una clienta no se le vengan doce semanas encima el primer día.
  */
 export async function cargarFormacionCompleta(): Promise<{
-  secciones: SeccionFila[];
+  modulos: ModuloFila[];
   videos: VideoFila[];
   faltanTablas: boolean;
 }> {
@@ -77,16 +77,16 @@ export async function cargarFormacionCompleta(): Promise<{
     return [];
   };
 
-  const [secciones, videos] = await Promise.all([
-    sbSelect<SeccionFila>(
+  const [modulos, videos] = await Promise.all([
+    sbSelect<ModuloFila>(
       "training_sections",
       "select=id,title,description,position,unlock_week&order=position.asc",
-    ).catch(caer<SeccionFila>("secciones")),
+    ).catch(caer<ModuloFila>("módulos")),
     sbSelect<VideoFila>(
       "training_videos",
       "select=id,section_id,title,description,url,minutes,position&order=position.asc",
     ).catch(caer<VideoFila>("vídeos")),
   ]);
 
-  return { secciones, videos, faltanTablas };
+  return { modulos, videos, faltanTablas };
 }

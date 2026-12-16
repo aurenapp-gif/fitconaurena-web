@@ -5,16 +5,16 @@ import { requireMember } from "@/lib/guard";
 import { puedeGestionarClientas } from "@/lib/equipo";
 import { isAdmin } from "@/lib/members";
 import { cargarFormacion } from "@/lib/formacion-datos";
-import { resumenSeccion } from "@/lib/formacion";
+import { resumenModulo } from "@/lib/formacion";
 
 /**
- * La formación: todo lo que explica la coach, ordenado por secciones.
+ * La formación: todo lo que explica la coach, ordenado por módulos.
  *
- * Las secciones se abren y se cierran con `<details>`, que es HTML y no
+ * Los módulos se abren y se cierran con `<details>`, que es HTML y no
  * javascript: funciona con la página a medio cargar y en cualquier navegador.
  * Se abre sola la primera que tiene algo por ver, que es a donde iba ella.
  *
- * Una sección que todavía no le toca sale cerrada y SIN enlaces: la dirección
+ * Un módulo que todavía no le toca sale cerrado y SIN enlaces: la dirección
  * del vídeo no llega al navegador. Lo decide `montarFormacion`.
  */
 
@@ -30,7 +30,7 @@ export default async function FormacionPage() {
   const f = await cargarFormacion(email);
 
   // La primera que tiene algo por ver. Si todo está visto, ninguna.
-  const abrirPorDefecto = f.secciones.find((s) => s.abierta && s.vistos < s.videos.length)?.id;
+  const abrirPorDefecto = f.modulos.find((s) => s.abierto && s.vistos < s.videos.length)?.id;
 
   return (
     <>
@@ -40,7 +40,7 @@ export default async function FormacionPage() {
           <div className="flex items-start gap-4 mb-5">
             <div className="min-w-0 flex-1">
               <h1 className="page-title mb-1">Formación</h1>
-              <p className="text-[17px] text-ink-muted">Todo lo que te explico, ordenado por temas.</p>
+              <p className="text-[17px] text-ink-muted">Todo lo que te explico, ordenado por módulos.</p>
             </div>
             {admin && (
               <Link href="/miembros/formacion/gestionar" className="btn-outline text-sm px-4 py-2 shrink-0">
@@ -58,7 +58,7 @@ export default async function FormacionPage() {
                 en Supabase (SQL&nbsp;Editor → New query → Run). Hasta entonces esta pantalla no puede enseñar nada.
               </p>
             </div>
-          ) : f.secciones.length === 0 ? (
+          ) : f.modulos.length === 0 ? (
             <div className="card-dark !transform-none">
               <p className="text-[15px] text-ink-muted leading-relaxed">
                 Todavía no hay vídeos. Cuando los suba, aparecerán aquí por temas.
@@ -86,27 +86,27 @@ export default async function FormacionPage() {
               )}
 
               <div className="flex flex-col gap-3">
-                {f.secciones.map((s) => (
+                {f.modulos.map((s) => (
                   <details
                     key={s.id}
                     open={s.id === abrirPorDefecto}
-                    className={`overflow-hidden rounded-[var(--r-card)] bg-surface shadow-card ${s.abierta ? "" : "opacity-60"}`}
+                    className={`overflow-hidden rounded-[var(--r-card)] bg-surface shadow-card ${s.abierto ? "" : "opacity-60"}`}
                   >
                     <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
                       <span
                         className={`grid h-7 w-7 shrink-0 place-items-center rounded-[9px] text-[12px] font-bold ${
-                          s.abierta && s.vistos === s.videos.length && s.videos.length > 0
+                          s.abierto && s.vistos === s.videos.length && s.videos.length > 0
                             ? "bg-accent text-ink"
                             : "bg-accent-soft text-accent-ink"
                         }`}
                       >
-                        {s.abierta && s.vistos === s.videos.length && s.videos.length > 0 ? "✓" : s.numero}
+                        {s.abierto && s.vistos === s.videos.length && s.videos.length > 0 ? "✓" : s.numero}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-[15px] font-bold leading-snug text-ink">{s.titulo}</span>
-                        <span className="block text-[12px] font-semibold text-ink-subtle">{resumenSeccion(s)}</span>
+                        <span className="block text-[12px] font-semibold text-ink-subtle">{resumenModulo(s)}</span>
                       </span>
-                      {!s.abierta && <span aria-hidden="true" className="text-[15px]">🔒</span>}
+                      {!s.abierto && <span aria-hidden="true" className="text-[15px]">🔒</span>}
                     </summary>
 
                     {s.descripcion && (
@@ -115,13 +115,11 @@ export default async function FormacionPage() {
                       </p>
                     )}
 
-                    {s.abierta ? (
-                      s.videos.length === 0 ? (
-                        <p className="border-t border-line px-4 py-3 text-[14px] text-ink-subtle">
-                          Esta sección todavía está vacía.
-                        </p>
-                      ) : (
-                        <ul className="border-t border-line px-4 py-1">
+                    {s.abierto ? (
+                      /* Siempre hay vídeos: `montarFormacion` no le manda los
+                         módulos vacíos, que son los que la coach ha creado
+                         pero todavía no ha grabado. */
+                      <ul className="border-t border-line px-4 py-1">
                           {s.videos.map((v) => (
                             <li key={v.id} className="border-b border-line/60 last:border-b-0">
                               <Link
@@ -160,8 +158,7 @@ export default async function FormacionPage() {
                               </Link>
                             </li>
                           ))}
-                        </ul>
-                      )
+                      </ul>
                     ) : (
                       <p className="border-t border-line px-4 py-3 text-[14px] text-ink-muted">
                         {s.seAbreEnLaSemana

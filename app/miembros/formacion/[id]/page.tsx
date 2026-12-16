@@ -12,7 +12,7 @@ import { videoParaVer } from "@/lib/formacion";
 /**
  * Un vídeo de la formación.
  *
- * `videoParaVer` devuelve null si el vídeo no existe O si su sección todavía
+ * `videoParaVer` devuelve null si el vídeo no existe O si su módulo todavía
  * no se abre, y entonces esto es un 404. Es la segunda cerradura del candado:
  * sin ella, una clienta que supiera la dirección vería la semana 8 en la 1.
  */
@@ -30,7 +30,7 @@ export default async function VideoPage({ params }: { params: { id: string } }) 
   const encontrado = videoParaVer(f, params.id);
   if (!encontrado) notFound();
 
-  const { seccion, video, siguiente } = encontrado;
+  const { modulo, video, siguiente } = encontrado;
 
   return (
     <>
@@ -49,7 +49,7 @@ export default async function VideoPage({ params }: { params: { id: string } }) 
               visto={video.visto}
             />
           ) : (
-            /* La sección está abierta pero el enlace no se reconoce: lo decimos
+            /* El módulo está abierto pero el enlace no se reconoce: lo decimos
                en vez de dejar un hueco negro que parezca un fallo de su móvil. */
             <div className="card-dark !transform-none">
               <p className="text-[15px] font-semibold text-ink">Este vídeo todavía no se puede ver.</p>
@@ -60,7 +60,7 @@ export default async function VideoPage({ params }: { params: { id: string } }) 
           )}
 
           <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.1em] text-ink-subtle">
-            {seccion.numero} · {seccion.titulo} · vídeo {video.numero} de {seccion.videos.length}
+            Módulo {modulo.numero} · {modulo.titulo} · vídeo {video.numero} de {modulo.videos.length}
           </p>
           <h1 className="mt-2 text-[22px] font-bold leading-tight tracking-tight text-ink">{video.titulo}</h1>
 
