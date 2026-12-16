@@ -12,6 +12,7 @@ import { fetchWithTimeout } from "@/lib/http";
 import { TEXTO_DIA_LLAMADA, TEXTO_DIA_LLAMADA_SINGULAR, TEXTO_HORA_LLAMADA } from "@/lib/llamada-grupal";
 import { enlaceSala } from "@/lib/ajustes";
 import { SITE_URL, MEMBER_AREA_URL } from "@/lib/config";
+import { APERTURA_2, DESPEDIDA_1, DESPEDIDA_2, PASOS } from "@/lib/bienvenida-texto";
 
 const FROM = process.env.RESEND_FROM ?? "Fit con Aurena <onboarding@resend.dev>";
 
@@ -73,6 +74,8 @@ interface SendArgs {
   html: string;
   text: string;
   replyTo?: string;
+  /** Ficheros que van pegados al correo. `content` es el fichero en base64. */
+  attachments?: { filename: string; content: string }[];
 }
 
 /**
@@ -107,12 +110,13 @@ async function send(args: SendArgs): Promise<void> {
   return tarea;
 }
 
-async function enviarCorreo({ to, subject, html, text, replyTo }: SendArgs): Promise<void> {
+async function enviarCorreo({ to, subject, html, text, replyTo, attachments }: SendArgs): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error("RESEND_API_KEY no configurada");
 
   const payload: Record<string, unknown> = { from: FROM, to, subject, html, text };
   if (replyTo) payload.reply_to = replyTo;
+  if (attachments?.length) payload.attachments = attachments;
 
   const INTENTOS = 3;
   let ultimo = new Error("Resend: no se pudo enviar");
@@ -222,30 +226,93 @@ export async function sendContractSignedNotice(
 }
 
 
-/** Email de bienvenida con acceso (al dar de alta a una clienta). */
+/**
+ * EL CORREO DEL ALTA: su acceso Y su plan de acción, con el PDF pegado.
+ *
+ * Antes este correo solo decía «aquí tienes tu enlace». Ahora es lo primero
+ * que lee del programa, así que lleva las dos cosas que necesita el primer
+ * día: por dónde entrar y qué hacer cuando entre.
+ *
+ * VA EN UN SOLO CORREO A PROPÓSITO. Mandar el acceso y el plan por separado,
+ * con un minuto de diferencia, hace que uno de los dos se quede sin abrir; y
+ * el que se queda sin abrir siempre es el segundo.
+ *
+ * Los seis pasos NO están escritos aquí: se leen de `lib/bienvenida-texto.ts`,
+ * que es de donde los saca también el PDF. Si la coach cambia un paso, cambia
+ * en los dos sitios o no cambia en ninguno.
+ */
 export async function sendWelcomeEmail(to: string, loginUrl: string): Promise<void> {
-  const subject = "¡Bienvenida a Fit con Aurena! 💚 Tu área privada";
+  const subject = "¡Bienvenida a FITCON®! Tu plan de acción";
+
+  const pasos = PASOS.map((p) => `${p.n}. ${p.titulo}`);
+
   const text =
-    `¡Bienvenida!\n\nYa tienes acceso a tu área privada de Fit con Aurena: tu perfil, tu plan, ` +
-    `tus revisiones y la corrección de técnica.\n\nEntra aquí: ${loginUrl}\n\nNos vemos dentro 💪`;
+    `¡Bienvenida a la gran familia FITCON®!\n\n` +
+    `${APERTURA_2[0]}\n\n` +
+    `TU PLAN DE ACCIÓN\n\nEstos son tus primeros pasos:\n\n` +
+    `${pasos.join("\n")}\n\n` +
+    `Los tienes explicados uno a uno en el PDF que va adjunto a este correo.\n\n` +
+    `Entra a tu área privada aquí: ${loginUrl}\n\n` +
+    `Si el enlace no funciona, entra en ${SITE_URL}/miembros/acceso con este mismo correo.\n\n` +
+    `${DESPEDIDA_1} ${DESPEDIDA_2}`;
+
+  const listaHtml = PASOS.map((p) => `
+      <tr>
+        <td style="vertical-align:top;padding:0 10px 12px 0;color:${MARCA_CLARA};font-weight:800;font-size:15px;white-space:nowrap;">${p.n}.</td>
+        <td style="vertical-align:top;padding:0 0 12px;color:#ffffff;font-weight:700;font-size:14px;line-height:1.45;">${p.titulo}</td>
+      </tr>`).join("");
+
   const html = `
   <div style="background:#0A0A0A;color:#ffffff;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px 24px;">
-    <div style="max-width:480px;margin:0 auto;">
+    <div style="max-width:520px;margin:0 auto;">
       <p style="font-weight:900;font-size:20px;margin:0 0 28px;">fit<span style="color:${MARCA};">con</span>aurena</p>
-      <h1 style="font-size:24px;font-weight:800;margin:0 0 16px;">¡Bienvenida! 💚</h1>
+      <h1 style="font-size:24px;font-weight:800;margin:0 0 16px;line-height:1.3;">¡Bienvenida a la gran familia FITCON®!</h1>
       <p style="color:#A0A0A0;line-height:1.65;margin:0 0 28px;font-size:15px;">
-        Ya tienes acceso a tu <strong style="color:#fff;">área privada</strong>: tu perfil, tu plan de
-        alimentación y entrenamiento, tus revisiones y la corrección de técnica.
+        ${APERTURA_2[0]}
       </p>
+
+      <p style="color:${MARCA_CLARA};font-weight:800;font-size:13px;letter-spacing:.08em;margin:0 0 6px;">TU PLAN DE ACCIÓN</p>
+      <p style="color:#A0A0A0;line-height:1.65;margin:0 0 16px;font-size:15px;">Estos son tus primeros pasos:</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:0 0 22px;">
+        ${listaHtml}
+      </table>
+      <p style="color:#A0A0A0;line-height:1.65;margin:0 0 28px;font-size:14px;">
+        Los tienes explicados uno a uno en el <strong style="color:#fff;">PDF que va adjunto</strong> a este correo.
+      </p>
+
       <a href="${loginUrl}" style="display:inline-block;background:${MARCA};color:#ffffff;font-weight:700;text-decoration:none;padding:15px 30px;border-radius:12px;font-size:15px;">
         Entrar a mi área
       </a>
-      <p style="color:#666;font-size:13px;line-height:1.6;margin:30px 0 0;">
+      <p style="color:#666;font-size:13px;line-height:1.6;margin:22px 0 0;">
         ¿El botón no funciona? Entra en fitconaurena.com/miembros/acceso con este mismo email.
       </p>
+      <p style="color:${MARCA_CLARA};font-weight:800;font-size:15px;margin:28px 0 0;">${DESPEDIDA_1} ${DESPEDIDA_2}</p>
     </div>
   </div>`;
-  await send({ to, subject, html, text });
+
+  await send({ to, subject, html, text, attachments: await adjuntoPlan() });
+}
+
+/**
+ * El PDF del plan de acción, listo para pegarlo al correo.
+ *
+ * `pdf-lib` se carga aquí dentro y no arriba porque `lib/mailer.ts` lo importa
+ * media aplicación: con un `import` normal, una ruta que solo manda un código
+ * de seis cifras se llevaría la librería de PDF por delante.
+ *
+ * SI EL PDF FALLA, EL CORREO SALE IGUAL. Este correo lleva el enlace de acceso
+ * de una clienta que acaba de pagar; quedarse sin entrar porque no se ha
+ * podido dibujar un adjunto sería mucho peor que recibirlo sin adjunto.
+ */
+async function adjuntoPlan(): Promise<{ filename: string; content: string }[]> {
+  try {
+    const { pdfBienvenida, NOMBRE_PDF } = await import("@/lib/pdf-bienvenida");
+    const bytes = await pdfBienvenida();
+    return [{ filename: NOMBRE_PDF, content: Buffer.from(bytes).toString("base64") }];
+  } catch (err) {
+    console.error("[mailer] no se pudo generar el PDF de bienvenida", err);
+    return [];
+  }
 }
 
 /**
