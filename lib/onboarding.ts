@@ -92,6 +92,13 @@ export const ONBOARDING: VideoOnboarding[] = [
     formato: "4:3",
   },
   {
+    id: "dudas-semanales",
+    titulo: "Resolución de dudas semanales",
+    descripcion: "Cómo y cuándo resolvemos tus dudas cada semana.",
+    url: "https://vimeo.com/1257332432",
+    formato: "4:3",
+  },
+  {
     id: "estrategia",
     titulo: "Estrategia y plan de acción",
     descripcion: "Por qué tu plan es el que es y cómo vamos a llegar a tu objetivo.",
