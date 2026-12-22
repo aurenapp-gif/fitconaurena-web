@@ -33,7 +33,7 @@ export default async function OnboardingPage() {
           <p className="text-[15px] text-ink-muted mb-6">
             {videos.length === 0
               ? "Tu coach está preparando los vídeos. En cuanto estén, aparecen aquí."
-              : "Tres vídeos para empezar con las ideas claras. Se ven en cualquier orden, pero el primero es el primero por algo."}
+              : `${["", "Un vídeo", "Dos vídeos", "Tres vídeos", "Cuatro vídeos", "Cinco vídeos", "Seis vídeos"][videos.length] ?? `${videos.length} vídeos`} para empezar con las ideas claras. Se ven en cualquier orden, pero el primero es el primero por algo.`}
           </p>
 
           <div className="flex flex-col gap-7">
@@ -49,7 +49,7 @@ export default async function OnboardingPage() {
                     <p className="text-[15px] text-ink-muted mt-0.5">{v.descripcion}</p>
                   </div>
                 </div>
-                <VideoOnboarding url={v.url} titulo={v.titulo} id={v.id} visto={vistos.has(v.id)} />
+                <VideoOnboarding url={v.url} titulo={v.titulo} id={v.id} visto={vistos.has(v.id)} formato={v.formato} />
               </div>
             ))}
           </div>

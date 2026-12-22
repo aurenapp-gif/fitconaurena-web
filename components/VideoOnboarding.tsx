@@ -14,8 +14,8 @@ import { fuenteDeVideo, urlDeReproductor } from "@/lib/onboarding";
  * «te queda uno» y que su coach sepa quién ha hecho el onboarding y quién no.
  */
 export default function VideoOnboarding({
-  url, titulo, id, visto,
-}: { url: string; titulo: string; id: string; visto?: boolean }) {
+  url, titulo, id, visto, formato,
+}: { url: string; titulo: string; id: string; visto?: boolean; formato?: "16:9" | "4:3" }) {
   const [abierto, setAbierto] = useState(false);
   const fuente = fuenteDeVideo(url);
   if (!fuente) return null;
@@ -32,7 +32,7 @@ export default function VideoOnboarding({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-[14px] bg-black aspect-video">
+    <div className={`relative overflow-hidden rounded-[14px] bg-black ${formato === "4:3" ? "aspect-[4/3]" : "aspect-video"}`}>
       {abierto ? (
         <iframe
           className="absolute inset-0 h-full w-full"

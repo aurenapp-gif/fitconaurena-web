@@ -1,5 +1,5 @@
 /**
- * El onboarding: los tres vídeos que ve una clienta nada más entrar.
+ * El onboarding: los vídeos que ve una clienta nada más entrar.
  *
  * Sustituye a la lista de «primeros pasos» que se tachaba sola. Aquella decía
  * lo que le faltaba por hacer; estos le explican qué va a hacer y por qué, que
@@ -19,14 +19,23 @@ export type VideoOnboarding = {
   descripcion: string;
   /** Enlace de Vimeo o de YouTube. Vacío = todavía no está. */
   url: string;
+  /** Proporción del vídeo. Por defecto 16:9; los grabados en 4:3 se ven sin franjas negras. */
+  formato?: "16:9" | "4:3";
 };
 
 export const ONBOARDING: VideoOnboarding[] = [
   {
     id: "primeros-pasos",
-    titulo: "Primeros pasos",
+    titulo: "Primeros pasos y revisión inicial",
     descripcion: "Cómo moverte por aquí y qué hacer esta primera semana.",
-    url: "https://vimeo.com/1230178643/2b6fe4e656",
+    url: "https://vimeo.com/1257329210",
+  },
+  {
+    id: "canales-contacto",
+    titulo: "Canales de contacto y horarios de atención",
+    descripcion: "Por dónde escribirnos según lo que necesites y cuándo te respondemos.",
+    url: "https://vimeo.com/1257330021",
+    formato: "4:3",
   },
   {
     id: "estrategia",

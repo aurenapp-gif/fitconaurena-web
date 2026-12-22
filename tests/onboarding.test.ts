@@ -50,7 +50,7 @@ test("el reproductor de Vimeo va sin adornos y sin rastrear", () => {
 });
 
 test("un vídeo sin enlace todavía no se enseña", () => {
-  assert.equal(ONBOARDING.length, 3, "primeros pasos, estrategia y KPIs");
+  assert.equal(ONBOARDING.length, 4, "primeros pasos, canales de contacto, estrategia y KPIs");
   const sinEnlace = ONBOARDING.filter((v) => !v.url);
   assert.equal(
     onboardingDisponible().length, ONBOARDING.length - sinEnlace.length,

@@ -13,11 +13,13 @@ import type { ModuloFila, VideoFila } from "@/lib/formacion";
  * MOVER ARRIBA Y ABAJO, NO ARRASTRAR. Arrastrar se ve muy bien en una maqueta
  * y es un infierno con el dedo en un móvil, además de inaccesible con teclado.
  * Dos flechas hacen lo mismo, se entienden solas y funcionan en todas partes.
+ * Para pasar un vídeo a otro módulo: Editar → Módulo. Llega al final de ese
+ * módulo y desde ahí se ordena con las flechas.
  */
 
 type Props = { modulos: ModuloFila[]; videos: VideoFila[] };
 
-const vacío = { title: "", description: "", url: "", minutes: "", unlock_week: "" };
+const vacío = { title: "", description: "", url: "", minutes: "", unlock_week: "", section_id: "" };
 
 export default function GestionarFormacion({ modulos, videos }: Props) {
   const router = useRouter();
@@ -73,7 +75,7 @@ export default function GestionarFormacion({ modulos, videos }: Props) {
 
   const campo = (k: keyof typeof vacío) => ({
     value: campos[k],
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setCampos((c) => ({ ...c, [k]: e.target.value })),
   });
 
@@ -187,7 +189,7 @@ export default function GestionarFormacion({ modulos, videos }: Props) {
                   <button type="button" disabled={ocupado}
                     onClick={() => {
                       setAbierto(abierto === `editar:${v.id}` ? null : `editar:${v.id}`);
-                      setCampos({ ...vacío, title: v.title, description: v.description ?? "", url: v.url, minutes: v.minutes ? String(v.minutes) : "" });
+                      setCampos({ ...vacío, title: v.title, description: v.description ?? "", url: v.url, minutes: v.minutes ? String(v.minutes) : "", section_id: v.section_id });
                     }}
                     className="shrink-0 rounded-[10px] px-2.5 py-2 text-[12px] font-semibold text-ink-muted hover:bg-surface-2">Editar</button>
                 </li>
@@ -206,9 +208,25 @@ export default function GestionarFormacion({ modulos, videos }: Props) {
                 </div>
                 <div><label className={etiqueta} htmlFor={`vd-${v.id}`}>De qué va (opcional)</label>
                   <textarea id={`vd-${v.id}`} rows={3} className={entrada} {...campo("description")} /></div>
+                {/* Moverlo a otro módulo: va al final de ese módulo y desde ahí se
+                    ordena con las flechas, como cualquier otro. */}
+                <div><label className={etiqueta} htmlFor={`vs-${v.id}`}>Módulo</label>
+                  <select id={`vs-${v.id}`} className={entrada} {...campo("section_id")}>
+                    {modulos.map((m, k) => (
+                      <option key={m.id} value={m.id}>{k + 1} · {m.title}{m.id === v.section_id ? " (el actual)" : ""}</option>
+                    ))}
+                  </select></div>
                 <div className="flex items-center gap-3">
                   <button type="button" disabled={ocupado} className="btn-brand text-sm px-5 py-2.5"
-                    onClick={() => llamar("PATCH", { video: { id: v.id, title: campos.title, url: campos.url, minutes: campos.minutes, description: campos.description } })}>
+                    onClick={() => {
+                      const mueve = campos.section_id && campos.section_id !== v.section_id;
+                      llamar("PATCH", {
+                        video: {
+                          id: v.id, title: campos.title, url: campos.url, minutes: campos.minutes, description: campos.description,
+                          ...(mueve ? { section_id: campos.section_id, position: porModulo(campos.section_id).length } : {}),
+                        },
+                      });
+                    }}>
                     Guardar
                   </button>
                   <button type="button" disabled={ocupado} className="text-[13px] font-semibold text-danger"
