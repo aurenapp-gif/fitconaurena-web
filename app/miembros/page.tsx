@@ -7,7 +7,8 @@ import { adminEmails, isAdmin } from "@/lib/members";
 import { requireMember } from "@/lib/guard";
 import { cuestionarioPendiente, respuestasQueFaltan, type Questionnaire } from "@/lib/profile";
 import { progresoDeFases, type Fase } from "@/lib/estrategia";
-import { onboardingDisponible } from "@/lib/onboarding";
+import { vistoOnboarding } from "@/lib/onboarding";
+import { videosDelOnboarding } from "@/lib/onboarding-datos";
 import { veAfiliados } from "@/lib/afiliados";
 import TarjetaRecomienda from "@/components/TarjetaRecomienda";
 import { nombreDelEquipo, puedeGestionarClientas } from "@/lib/equipo";
@@ -207,7 +208,7 @@ export default async function MiembrosPage() {
   // ellas: ni en el menú ni en el inicio.
   const afiliadosOn = await veAfiliados(email);
 
-  const videos = onboardingDisponible();
+  const videos = await videosDelOnboarding();
   const vistos = videos.length
     ? new Set(
         (await sbSelect<{ detail: string | null }>(
@@ -216,7 +217,7 @@ export default async function MiembrosPage() {
         ).catch(() => [])).map((r) => r.detail).filter((d): d is string => !!d)
       )
     : new Set<string>();
-  const porVer = videos.filter((v) => !vistos.has(v.id)).length;
+  const porVer = videos.filter((v) => !vistoOnboarding(v, vistos)).length;
   const showOnboarding = !admin && videos.length > 0 && porVer > 0;
 
   // Una sola acción principal. Lo más urgente primero: la revisión que falta;
@@ -396,7 +397,7 @@ export default async function MiembrosPage() {
               {/* Acción principal */}
               <Link href={accion.href} className="btn-brand text-[17px] w-full !min-h-[50px]">{accion.label}</Link>
 
-              {/* Onboarding: desaparece cuando ha visto los tres */}
+              {/* Onboarding: desaparece cuando los ha visto todos */}
               {showOnboarding && (
                 <Grupo label="Onboarding" foot={`${videos.length - porVer} de ${videos.length} vistos.`}>
                   {videos.map((v) => (
@@ -404,7 +405,7 @@ export default async function MiembrosPage() {
                       key={v.id}
                       href="/miembros/onboarding"
                       titulo={v.titulo}
-                      sub={vistos.has(v.id) ? "Visto" : v.descripcion}
+                      sub={vistoOnboarding(v, vistos) ? "Visto" : v.descripcion}
                     />
                   ))}
                 </Grupo>

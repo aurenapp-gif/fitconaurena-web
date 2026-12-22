@@ -5,7 +5,8 @@ import VideoOnboarding from "@/components/VideoOnboarding";
 import { requireMember } from "@/lib/guard";
 import { isAdmin } from "@/lib/members";
 import { sbSelect } from "@/lib/supabase";
-import { onboardingDisponible } from "@/lib/onboarding";
+import { vistoOnboarding } from "@/lib/onboarding";
+import { videosDelOnboarding } from "@/lib/onboarding-datos";
 
 export const metadata: Metadata = { title: "Onboarding", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function OnboardingPage() {
   const email = await requireMember();
   const admin = isAdmin(email);
-  const videos = onboardingDisponible();
+  const videos = await videosDelOnboarding();
 
   // Cuáles ha visto ya, para no hacerle contar de memoria.
   const vistos = new Set(
@@ -44,12 +45,12 @@ export default async function OnboardingPage() {
                   <div className="min-w-0">
                     <h2 className="text-[19px] font-bold leading-tight">
                       {v.titulo}
-                      {vistos.has(v.id) && <span className="ml-2 text-[13px] font-semibold text-success align-middle">visto</span>}
+                      {vistoOnboarding(v, vistos) && <span className="ml-2 text-[13px] font-semibold text-success align-middle">visto</span>}
                     </h2>
                     <p className="text-[15px] text-ink-muted mt-0.5">{v.descripcion}</p>
                   </div>
                 </div>
-                <VideoOnboarding url={v.url} titulo={v.titulo} id={v.id} visto={vistos.has(v.id)} formato={v.formato} />
+                <VideoOnboarding url={v.url} titulo={v.titulo} id={v.id} visto={vistoOnboarding(v, vistos)} formato={v.formato} />
               </div>
             ))}
           </div>

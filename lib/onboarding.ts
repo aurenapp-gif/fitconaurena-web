@@ -5,7 +5,13 @@
  * lo que le faltaba por hacer; estos le explican qué va a hacer y por qué, que
  * es lo que de verdad no sabe el primer día.
  *
- * PARA AÑADIR LOS VÍDEOS: pega el enlace en `url`, abajo. Vale tanto un enlace
+ * DÓNDE SE GESTIONAN: en el panel de la formación. Un módulo marcado como
+ * «onboarding» manda: sus vídeos, en su orden y con sus títulos, son los que
+ * ve ella (ver `lib/onboarding-datos.ts`). La lista de abajo queda como
+ * respaldo mientras no haya ningún módulo marcado, y es la que se importa al
+ * panel con un botón.
+ *
+ * PARA AÑADIR LOS VÍDEOS A ESTA LISTA DE RESPALDO: pega el enlace en `url`, abajo. Vale tanto un enlace
  * de Vimeo como de YouTube; se reconoce solo. Mientras un vídeo no tenga
  * enlace, no se enseña —ni a medias ni con un hueco—, así que se pueden ir
  * subiendo de uno en uno.
@@ -21,7 +27,55 @@ export type VideoOnboarding = {
   url: string;
   /** Proporción del vídeo. Por defecto 16:9; los grabados en 4:3 se ven sin franjas negras. */
   formato?: "16:9" | "4:3";
+  /**
+   * El id con el que se apuntaba antes como visto, si este vídeo viene de la
+   * lista de respaldo. Así, al pasar el onboarding al panel, quien ya lo había
+   * visto no tiene que volver a verlo.
+   */
+  alias?: string;
 };
+
+/** ¿Lo tiene visto? Vale su id y, si lo tiene, el de antes. */
+export function vistoOnboarding(v: Pick<VideoOnboarding, "id" | "alias">, vistos: Set<string>): boolean {
+  return vistos.has(v.id) || (!!v.alias && vistos.has(v.alias));
+}
+
+/** Clave para comparar dos enlaces: el mismo vídeo aunque se haya copiado distinto. */
+function claveDeVideo(url: string): string | null {
+  const f = fuenteDeVideo(url);
+  return f ? `${f.plataforma}:${f.id}` : null;
+}
+
+/**
+ * Los vídeos de un módulo de la formación, convertidos en el onboarding.
+ *
+ * Cada uno conserva el id de la lista de respaldo si es el mismo vídeo, para
+ * que lo visto siga contando como visto.
+ */
+export function onboardingDesdeModulo(
+  filas: { id: string; title: string; description: string | null; url: string; position: number | null }[],
+  respaldo: VideoOnboarding[] = ONBOARDING,
+): VideoOnboarding[] {
+  const porClave = new Map<string, VideoOnboarding>();
+  for (const v of respaldo) {
+    const k = claveDeVideo(v.url);
+    if (k) porClave.set(k, v);
+  }
+  return [...filas]
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .filter((f) => fuenteDeVideo(f.url) !== null)
+    .map((f) => {
+      const antes = porClave.get(claveDeVideo(f.url) ?? "");
+      return {
+        id: f.id,
+        titulo: f.title,
+        descripcion: f.description ?? "",
+        url: f.url,
+        ...(antes?.formato ? { formato: antes.formato } : {}),
+        ...(antes ? { alias: antes.id } : {}),
+      };
+    });
+}
 
 export const ONBOARDING: VideoOnboarding[] = [
   {

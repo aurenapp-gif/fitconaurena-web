@@ -18,6 +18,51 @@ import { logActivity } from "@/lib/activity";
 import {
   esId, enlaceDeVideo, minutosDeVideo, semanaDeApertura, textoObligatorio, textoOpcional,
 } from "@/lib/formacion";
+import { leerAjuste, guardarAjuste } from "@/lib/ajustes";
+import { AJUSTE_MODULO_ONBOARDING } from "@/lib/onboarding-datos";
+import { ONBOARDING, fuenteDeVideo } from "@/lib/onboarding";
+
+/** Mismo vídeo aunque el enlace se haya copiado distinto. */
+const claveDeVideo = (url: string) => {
+  const f = fuenteDeVideo(url);
+  return f ? `${f.plataforma}:${f.id}` : null;
+};
+
+/**
+ * Pasa el onboarding al panel: usa el módulo llamado «Onboarding» si ya
+ * existe (o lo crea), le añade los vídeos de la lista de respaldo que le
+ * falten y lo marca como el onboarding.
+ */
+async function importarOnboarding(me: string): Promise<string> {
+  const modulos = await sbSelect<{ id: string; title: string }>("training_sections", "select=id,title");
+  const normal = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  let id = modulos.find((m) => normal(m.title) === "onboarding")?.id ?? null;
+  if (!id) {
+    const fila = await sbInsert<{ id: string }>("training_sections", {
+      title: "Onboarding",
+      description: "Los primeros vídeos: cómo funciona todo y por dónde empezar.",
+      unlock_week: null,
+      position: 0,
+      created_by: me,
+    });
+    id = fila.id;
+  }
+  const yaEstan = new Set(
+    (await sbSelect<{ url: string }>("training_videos", `select=url&section_id=eq.${id}`))
+      .map((v) => claveDeVideo(v.url)).filter(Boolean),
+  );
+  let pos = (await siguientePosicion("training_videos", `&section_id=eq.${id}`)) - 1;
+  for (const v of ONBOARDING) {
+    const k = claveDeVideo(v.url);
+    if (!k || yaEstan.has(k)) continue;
+    await sbInsert("training_videos", {
+      section_id: id, title: v.titulo, description: v.descripcion || null, url: v.url,
+      position: pos++, created_by: me,
+    });
+  }
+  await guardarAjuste(AJUSTE_MODULO_ONBOARDING, id, me);
+  return id;
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,10 +96,16 @@ export async function POST(req: NextRequest) {
   const q = await quien(req);
   if ("no" in q) return q.no;
 
-  let data: { modulo?: Record<string, unknown>; video?: Record<string, unknown> };
+  let data: { modulo?: Record<string, unknown>; video?: Record<string, unknown>; importarOnboarding?: boolean };
   try { data = await req.json(); } catch { return NextResponse.json({ error: "Datos inválidos." }, { status: 400 }); }
 
   try {
+    if (data.importarOnboarding) {
+      const id = await importarOnboarding(q.me);
+      logActivity(q.me, "formacion_editada", "onboarding pasado al panel").catch(() => {});
+      return NextResponse.json({ ok: true, id });
+    }
+
     if (data.modulo) {
       const title = textoObligatorio(data.modulo.title);
       if (!title) return NextResponse.json({ error: "Ponle un título al módulo." }, { status: 400 });
@@ -111,8 +162,23 @@ export async function PATCH(req: NextRequest) {
   const q = await quien(req);
   if ("no" in q) return q.no;
 
-  let data: { modulo?: Record<string, unknown>; video?: Record<string, unknown> };
+  let data: { modulo?: Record<string, unknown>; video?: Record<string, unknown>; onboarding?: { id?: unknown } };
   try { data = await req.json(); } catch { return NextResponse.json({ error: "Datos inválidos." }, { status: 400 }); }
+
+  // Qué módulo hace de onboarding (o ninguno: vuelve la lista de respaldo).
+  if (data.onboarding) {
+    const id = data.onboarding.id;
+    if (id !== null && !esId(id)) return NextResponse.json({ error: "Módulo no válido." }, { status: 400 });
+    try {
+      await guardarAjuste(AJUSTE_MODULO_ONBOARDING, (id as string | null) ?? null, q.me);
+    } catch (err) {
+      console.error("[formacion] onboarding", err);
+      if (isMissingTable(err)) return NextResponse.json({ error: "Falta crear la tabla app_settings (supabase/ajustes.sql)." }, { status: 400 });
+      return NextResponse.json({ error: "No se pudo guardar." }, { status: 500 });
+    }
+    logActivity(q.me, "formacion_editada", id ? `onboarding: módulo ${id}` : "onboarding: sin módulo").catch(() => {});
+    return NextResponse.json({ ok: true });
+  }
 
   const cambio = data.modulo ?? data.video;
   const esModulo = Boolean(data.modulo);
@@ -177,6 +243,10 @@ export async function DELETE(req: NextRequest) {
   try {
     if (esId(modulo)) {
       await sbDelete("training_sections", `id=eq.${modulo}`);
+      // Si era el onboarding, se vuelve a la lista de respaldo en vez de dejarla sin nada.
+      if ((await leerAjuste(AJUSTE_MODULO_ONBOARDING)) === modulo) {
+        await guardarAjuste(AJUSTE_MODULO_ONBOARDING, null, q.me).catch(() => {});
+      }
       logActivity(q.me, "formacion_editada", `borrado módulo ${modulo}`).catch(() => {});
       return NextResponse.json({ ok: true });
     }

@@ -17,11 +17,11 @@ import type { ModuloFila, VideoFila } from "@/lib/formacion";
  * módulo y desde ahí se ordena con las flechas.
  */
 
-type Props = { modulos: ModuloFila[]; videos: VideoFila[] };
+type Props = { modulos: ModuloFila[]; videos: VideoFila[]; onboardingId: string | null };
 
 const vacío = { title: "", description: "", url: "", minutes: "", unlock_week: "", section_id: "" };
 
-export default function GestionarFormacion({ modulos, videos }: Props) {
+export default function GestionarFormacion({ modulos, videos, onboardingId }: Props) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +107,31 @@ export default function GestionarFormacion({ modulos, videos }: Props) {
         </p>
       </div>
 
+      {/* EL ONBOARDING: un módulo de aquí hace de onboarding y se gestiona como los demás. */}
+      {onboardingId && modulos.some((m) => m.id === onboardingId) ? (
+        <div className="rounded-[14px] bg-surface px-4 py-3 shadow-card">
+          <p className="text-[13px] font-bold text-ink">
+            Onboarding: «{modulos.find((m) => m.id === onboardingId)?.title}»
+          </p>
+          <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+            Los vídeos de ese módulo, en su orden y con sus títulos, son los que ve cada clienta en su
+            onboarding nada más entrar. Renómbralos, ordénalos o muévelos aquí como cualquier otro.
+          </p>
+        </div>
+      ) : (
+        <div className="rounded-[14px] bg-surface px-4 py-3 shadow-card">
+          <p className="text-[13px] font-bold text-ink">El onboarding todavía no se gestiona desde aquí</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+            Ahora mismo las clientas ven la lista fija de vídeos de bienvenida. Pásala a un módulo y la
+            gestionarás desde este panel: renombrar, ordenar y mover vídeos de un módulo a otro.
+          </p>
+          <button type="button" disabled={ocupado} className="btn-brand mt-3 text-sm px-5 py-2.5"
+            onClick={() => llamar("POST", { importarOnboarding: true })}>
+            Pasar el onboarding a un módulo
+          </button>
+        </div>
+      )}
+
       {error && (
         <p role="status" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[14px] font-semibold text-danger">
           {error}
@@ -122,7 +147,12 @@ export default function GestionarFormacion({ modulos, videos }: Props) {
                 {i + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-bold leading-snug text-ink">{s.title}</span>
+                <span className="block text-[14px] font-bold leading-snug text-ink">
+                  {s.title}
+                  {s.id === onboardingId && (
+                    <span className="ml-2 rounded-full bg-accent px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-ink">Onboarding</span>
+                  )}
+                </span>
                 <span className="block text-[11px] font-semibold text-ink-subtle">
                   {vs.length} vídeo{vs.length === 1 ? "" : "s"}
                   {/* Un módulo sin vídeos no se le enseña a ella: se puede
@@ -156,10 +186,14 @@ export default function GestionarFormacion({ modulos, videos }: Props) {
                   <textarea id={`d-${s.id}`} rows={2} className={entrada} {...campo("description")} /></div>
                 <div><label className={etiqueta} htmlFor={`w-${s.id}`}>Se abre en la semana (vacío = desde el primer día)</label>
                   <input id={`w-${s.id}`} type="number" min={2} max={52} className={entrada} {...campo("unlock_week")} /></div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <button type="button" disabled={ocupado} className="btn-brand text-sm px-5 py-2.5"
                     onClick={() => llamar("PATCH", { modulo: { id: s.id, title: campos.title, description: campos.description, unlock_week: campos.unlock_week } })}>
                     Guardar
+                  </button>
+                  <button type="button" disabled={ocupado} className="text-[13px] font-semibold text-ink-muted"
+                    onClick={() => llamar("PATCH", { onboarding: { id: s.id === onboardingId ? null : s.id } })}>
+                    {s.id === onboardingId ? "Dejar de usarlo como onboarding" : "Usarlo como onboarding"}
                   </button>
                   <button type="button" disabled={ocupado} className="text-[13px] font-semibold text-danger"
                     onClick={() => {

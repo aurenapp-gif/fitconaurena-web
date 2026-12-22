@@ -7,6 +7,7 @@ import { requireMember } from "@/lib/guard";
 import { puedeGestionarClientas } from "@/lib/equipo";
 import { isAdmin } from "@/lib/members";
 import { cargarFormacionCompleta } from "@/lib/formacion-datos";
+import { moduloOnboarding } from "@/lib/onboarding-datos";
 
 /**
  * El panel de la formación. Solo el equipo que trabaja con las clientas.
@@ -25,7 +26,7 @@ export default async function GestionarFormacionPage() {
   const email = await requireMember();
   if (!(await puedeGestionarClientas(email))) redirect("/miembros/formacion");
 
-  const { modulos, videos, faltanTablas } = await cargarFormacionCompleta();
+  const [{ modulos, videos, faltanTablas }, onboardingId] = await Promise.all([cargarFormacionCompleta(), moduloOnboarding()]);
 
   return (
     <>
@@ -56,7 +57,7 @@ export default async function GestionarFormacionPage() {
               </p>
             </div>
           ) : (
-            <GestionarFormacion modulos={modulos} videos={videos} />
+            <GestionarFormacion modulos={modulos} videos={videos} onboardingId={onboardingId} />
           )}
         </div>
       </main>
