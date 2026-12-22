@@ -89,14 +89,12 @@ export const ONBOARDING: VideoOnboarding[] = [
     titulo: "Canales de contacto y horarios de atención",
     descripcion: "Por dónde escribirnos según lo que necesites y cuándo te respondemos.",
     url: "https://vimeo.com/1257330021",
-    formato: "4:3",
   },
   {
     id: "dudas-semanales",
     titulo: "Resolución de dudas semanales",
     descripcion: "Cómo y cuándo resolvemos tus dudas cada semana.",
     url: "https://vimeo.com/1257332432",
-    formato: "4:3",
   },
   {
     id: "estrategia",
