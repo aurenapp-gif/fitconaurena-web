@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MAX_TITLE, MAX_NOTE } from "@/lib/llamadas";
+import CampoFecha from "@/components/CampoFecha";
 
 /**
  * Añade la grabación de una llamada estratégica a UNA clienta concreta. Solo la
@@ -67,10 +68,9 @@ export default function CallAdd({ member }: { member: string }) {
         />
         <label className="flex flex-col gap-1">
           <span className="sr-only">Fecha de la llamada</span>
-          <input
-            type="date"
+          <CampoFecha
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={setDate}
             aria-label="Fecha de la llamada"
             className={cls}
           />

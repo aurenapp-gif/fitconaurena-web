@@ -7,6 +7,7 @@ import {
   CATEGORIAS_GASTO, METODOS, importeACent, textoEuros,
   type Cobro, type Gasto, type Venta,
 } from "@/lib/contabilidad";
+import CampoFecha from "@/components/CampoFecha";
 
 type Clienta = { email: string; nombre: string };
 type Movimiento = (Venta | Cobro | Gasto) & { tipo: "venta" | "cobro" | "gasto" };
@@ -128,7 +129,7 @@ export default function Contabilidad({
         <div className="flex gap-2">
           <input value={importe} onChange={(e) => setImporte(filtraDecimal(e.target.value))}
             inputMode="decimal" placeholder="Importe en €" aria-label="Importe" className={campo} />
-          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}
+          <CampoFecha value={fecha} onChange={setFecha} wrapClassName="flex-1 min-w-0"
             aria-label="Fecha" className={campo} />
         </div>
 

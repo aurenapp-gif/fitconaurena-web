@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { esObligatorio, type ContractField, type ContractKind } from "@/lib/contract";
+import CampoFecha from "@/components/CampoFecha";
 
 export type ContractItem = {
   assignmentId: string;
@@ -449,7 +450,24 @@ function FieldRow({
       </div>
     );
   }
-  const type = field.type === "date" ? "date" : field.type === "tel" ? "tel" : "text";
+  // Las fechas se teclean (DD/MM/AAAA) en vez de buscarse en el calendario del
+  // móvil: firmar el contrato pedía pasar la ruleta año a año hasta 1985.
+  // Hacia fuera sigue saliendo ISO, igual que antes.
+  if (field.type === "date") {
+    return (
+      <div>
+        <label className="block text-xs text-ink-muted mb-1.5">
+          {field.label}{marcaObligatorio && <span className="text-brand"> *</span>}
+        </label>
+        <CampoFecha
+          value={typeof value === "string" ? value : ""}
+          onChange={onChange}
+          className={inputCls}
+        />
+      </div>
+    );
+  }
+  const type = field.type === "tel" ? "tel" : "text";
   return (
     <div>
       <label className="block text-xs text-ink-muted mb-1.5">

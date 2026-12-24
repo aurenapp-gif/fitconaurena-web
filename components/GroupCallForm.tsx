@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import CampoFecha from "@/components/CampoFecha";
 
 /** Publica el diferido de la llamada grupal (enlace + fecha). Solo la coach.
  * El aviso a las clientas es opcional: a veces solo se quiere dejar colgada la
@@ -61,7 +62,7 @@ export default function GroupCallForm() {
     <form onSubmit={submit} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1">
         <span className="text-xs text-ink-muted">Fecha de la llamada</span>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={cls} />
+        <CampoFecha value={date} onChange={setDate} className={cls} />
       </label>
       <input value={link} onChange={(e) => setLink(e.target.value)} inputMode="url"
         placeholder="Enlace de la grabación (https://…)" aria-label="Enlace de la grabación" className={cls} />
