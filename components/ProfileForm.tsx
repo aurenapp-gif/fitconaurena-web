@@ -12,6 +12,7 @@ import {
   type Questionnaire,
 } from "@/lib/profile";
 import { resizeImage } from "@/lib/image";
+import CampoFecha from "@/components/CampoFecha";
 
 export default function ProfileForm({
   initialName,
@@ -172,13 +173,13 @@ export default function ProfileForm({
                   className={inputCls}
                 />
               ) : f.type === "date" ? (
-                <input
-                  type="date"
+                <CampoFecha
                   value={q[f.id] ?? ""}
-                  onChange={(e) => set(f.id, e.target.value)}
+                  onChange={(v) => set(f.id, v)}
                   min={rango.min}
                   max={rango.max}
-                  className={`${inputCls} [color-scheme:dark]`}
+                  autoComplete={f.id === "fecha_nacimiento" ? "bday" : undefined}
+                  className={inputCls}
                 />
               ) : (
                 <input
