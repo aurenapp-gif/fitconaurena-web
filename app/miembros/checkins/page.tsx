@@ -21,7 +21,7 @@ import { diaDe, fechaCorta } from "@/lib/renovaciones";
 import { comparacionDeFotos } from "@/lib/comparativa-fotos";
 import { comparar, objetivoDe } from "@/lib/progreso";
 import { compararEntreno, ejerciciosDe, nombresDe, llevaPeso, type Ejercicio, type Progreso } from "@/lib/entreno";
-import { leerPlanSinBloquear } from "@/lib/planes";
+import { lecturaGuardada } from "@/lib/planes";
 import { claveEjercicio, ultimaVezPorEjercicio, type SerieGuardada } from "@/lib/entrenos";
 import { avancePorEjercicio, textoAvance } from "@/lib/progreso-entreno";
 import Comparador, { type FotoRevision } from "@/components/Comparador";
@@ -382,7 +382,7 @@ export default async function CheckinsPage({
   // lo que escribió la coach y la lectura queda encargada para la próxima
   // visita. Ver `leerPlanSinBloquear`.
   const planLeido = planEntreno && !admin
-    ? leerPlanSinBloquear({ ...planEntreno, file_path: planEntreno.file_path ?? null })
+    ? lecturaGuardada({ ...planEntreno, file_path: planEntreno.file_path ?? null })
     : null;
   const delPdf: string[] = planLeido?.estructura?.tipo === "entrenamiento"
     ? planLeido.estructura.dias

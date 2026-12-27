@@ -81,152 +81,16 @@ export type EstructuraEntrenamiento = {
 export type Estructura = EstructuraNutricion | EstructuraEntrenamiento;
 
 /* ------------------------------------------------------------------ *
- * Esquemas para la API
+ * AQUÍ ESTABAN LOS ESQUEMAS Y LAS INSTRUCCIONES PARA EL MODELO
+ *
+ * Le decían cómo pasar un PDF a datos: qué forma tenía que tener la respuesta
+ * y qué mirar en el archivo. Se han quitado con la lectura por IA; ver
+ * `lib/planes.ts`.
+ *
+ * Lo que sigue —`normaliza` y los tipos— NO sobra: es lo que comprueba la
+ * estructura que quedó guardada de los planes que sí se leyeron, antes de
+ * ponerla delante de una clienta.
  * ------------------------------------------------------------------ */
-
-// Los dos esquemas comparten forma pero se mandan por separado: al leer un
-// plan ya sabemos de qué tipo es (lo eligió la coach al subirlo), y decírselo
-// al modelo evita el único error que no se puede detectar después: leer una
-// tabla de comidas como si fueran ejercicios.
-
-const NOTAS = {
-  type: "array",
-  description: "Indicaciones generales del plan que no pertenecen a un día concreto.",
-  items: { type: "string" },
-} as const;
-
-export const ESQUEMA_NUTRICION = {
-  type: "object",
-  additionalProperties: false,
-  required: ["legible", "dias", "notas"],
-  properties: {
-    legible: {
-      type: "boolean",
-      description:
-        "true solo si has podido leer el plan con seguridad. false si el archivo está borroso, cortado, no es un plan de alimentación, o hay cantidades que no se leen bien.",
-    },
-    dias: {
-      type: "array",
-      description:
-        "Un elemento por cada día distinto. Si el plan es el mismo todos los días, devuelve UN solo elemento llamado «Todos los días».",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["nombre", "comidas"],
-        properties: {
-          nombre: { type: "string" },
-          comidas: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: ["nombre", "momento", "opciones"],
-              properties: {
-                nombre: { type: "string", description: "Desayuno, Comida, Cena…" },
-                momento: { type: ["string", "null"], description: "La hora si el plan la indica." },
-                opciones: {
-                  type: "array",
-                  description: "Una por cada alternativa que dé el plan para esa comida. Si no hay alternativas, una sola con etiqueta null.",
-                  items: {
-                    type: "object",
-                    additionalProperties: false,
-                    required: ["etiqueta", "items"],
-                    properties: {
-                      etiqueta: { type: ["string", "null"] },
-                      items: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          required: ["alimento", "cantidad"],
-                          properties: {
-                            alimento: { type: "string" },
-                            cantidad: {
-                              type: ["string", "null"],
-                              description:
-                                "Copiada LITERALMENTE del plan, con su unidad: «120 g», «200 ml», «1 pieza», «libre». Nunca la conviertas ni la redondees. null si el plan no dice cantidad.",
-                            },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-    notas: NOTAS,
-  },
-} as const;
-
-export const ESQUEMA_ENTRENAMIENTO = {
-  type: "object",
-  additionalProperties: false,
-  required: ["legible", "dias", "notas"],
-  properties: {
-    legible: {
-      type: "boolean",
-      description:
-        "true solo si has podido leer el plan con seguridad. false si el archivo está borroso, cortado, no es un plan de entrenamiento, o hay series o repeticiones que no se leen bien.",
-    },
-    dias: {
-      type: "array",
-      description: "Una sesión por elemento, en el orden del plan.",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["nombre", "foco", "ejercicios"],
-        properties: {
-          nombre: { type: "string", description: "«Día A», «Lunes», «Sesión 1»… como lo llame el plan." },
-          foco: { type: ["string", "null"], description: "«Pierna», «Torso»… si el plan lo dice." },
-          ejercicios: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: ["nombre", "series", "repeticiones", "descanso", "nota"],
-              properties: {
-                nombre: { type: "string", description: "El nombre del ejercicio, tal cual." },
-                series: { type: ["integer", "null"], description: "Solo el número de series. null si no lo dice." },
-                repeticiones: {
-                  type: ["string", "null"],
-                  description:
-                    "Como esté escrito: «8», «8-10», «12 por pierna», «al fallo». Texto, nunca un número inventado.",
-                },
-                descanso: { type: ["string", "null"], description: "«90 s», «2 min»." },
-                nota: { type: ["string", "null"], description: "Indicación de técnica o aclaración para ese ejercicio." },
-              },
-            },
-          },
-        },
-      },
-    },
-    notas: NOTAS,
-  },
-} as const;
-
-export const INSTRUCCION_NUTRICION = `Este archivo es el plan de ALIMENTACIÓN que una entrenadora ha hecho para una clienta concreta. Pásalo a datos.
-
-Copia las cantidades LITERALMENTE, con su unidad y como estén escritas. No conviertas gramos a otra cosa, no redondees, no calcules calorías y no juntes alimentos. Si pone «2-3 huevos», la cantidad es «2-3». Si pone «libre», es «libre».
-
-No añadas nada que no esté en el papel: ni alimentos, ni alternativas, ni consejos tuyos.
-
-Si el plan es igual todos los días, devuelve un único día llamado «Todos los días». Si distingue días, uno por cada uno, con el nombre que use el plan.
-
-Si algo no se lee con seguridad, o esto no es un plan de alimentación, pon legible en false y deja las listas vacías. Es mejor eso que una cantidad equivocada.`;
-
-export const INSTRUCCION_ENTRENAMIENTO = `Este archivo es el plan de ENTRENAMIENTO que una entrenadora ha hecho para una clienta concreta. Pásalo a datos.
-
-Copia los nombres de los ejercicios tal y como están escritos, sin traducirlos ni normalizarlos: si pone «Hip thrust», es «Hip thrust». Las repeticiones, como estén: «8», «8-10», «12 por pierna».
-
-No añadas ejercicios, series ni indicaciones que no estén en el papel.
-
-Cada sesión es un día, en el orden del plan. Si hay una indicación de técnica junto a un ejercicio, va en su nota.
-
-Si algo no se lee con seguridad, o esto no es un plan de entrenamiento, pon legible en false y deja las listas vacías. Es mejor eso que unas series equivocadas.`;
 
 /* ------------------------------------------------------------------ *
  * Validación
@@ -239,12 +103,13 @@ const txt = (v: unknown, max = 200): string | null => {
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 /**
- * La respuesta del modelo, pasada por el filtro antes de guardarla.
+ * La estructura guardada, pasada por el filtro antes de enseñarla.
  *
- * El esquema ya obliga a la forma, pero esto es lo que se guarda en la base y
- * lo que acaba delante de una clienta: se comprueba igualmente. Un plan vacío
- * se trata como ilegible, porque enseñar un plan sin nada dentro asusta más
- * que enseñar el PDF.
+ * Lo que hay en `plans.estructura` se escribió en su día leyendo el PDF con un
+ * modelo, y esto es lo que acaba delante de una clienta: se comprueba
+ * igualmente, cada vez que se saca de la base. Un plan vacío se trata como
+ * ilegible, porque enseñar un plan sin nada dentro asusta más que enseñar el
+ * PDF.
  */
 export function normaliza(tipo: "nutricion" | "entrenamiento", bruto: unknown): Estructura | null {
   const o = (bruto && typeof bruto === "object" ? bruto : {}) as Record<string, unknown>;

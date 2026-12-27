@@ -7,7 +7,6 @@ import { isValidEmail, normalizeEmail } from "@/lib/email";
 import { sbInsert, sbUpsert, sbSelect, sbUpdate, sbDelete, sbDeleteObject } from "@/lib/supabase";
 import { plusOneMonthISO } from "@/lib/profile";
 import { semanasValidas } from "@/lib/renovaciones";
-import { leerPlan } from "@/lib/planes";
 import { sendPlanUpdateEmail } from "@/lib/mailer";
 import { sendPushToEmail } from "@/lib/push";
 import { verifyPath } from "@/lib/token";
@@ -106,31 +105,19 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // LEER EL PLAN AL SUBIRLO, PERO SIN QUE NADIE ESPERE.
-    //
-    // Leerlo cuando hacía falta dejaba a la clienta trece segundos mirando una
-    // pantalla en blanco al abrir su entreno. Leerlo aquí lo arregló, pero
-    // dentro de la respuesta: la coach se quedaba con el botón en «Subiendo…»
-    // entre diez y treinta y cinco segundos, cuando el archivo llevaba dos
-    // segundos en su sitio. Medido en producción: un plan de dos páginas, 11 s;
-    // uno de quince, 19 s.
-    //
-    // Ahora la lectura sale por detrás: se responde en cuanto el plan está
-    // guardado y la plataforma mantiene viva la función hasta que la lectura
-    // termina. Si se cortara, no se pierde nada: el plan está subido y la
-    // lectura se rehace sola la primera vez que haga falta.
-    if (creado?.id) {
-      const plan = { id: creado.id, type, file_path: path };
-      const lectura = leerPlan(plan)
-        .then((l) => console.log(`[clientas/plan] ${type} ${creado?.id}: ${l.estructura ? "leído" : "no se pudo leer"}`))
-        .catch((e) => console.error("[clientas/plan] lectura", e));
-      try {
-        waitUntil(lectura);
-      } catch {
-        // Fuera de Vercel (en local) no hay a quién pedírselo: el proceso sigue
-        // vivo por su cuenta y la lectura termina igual.
-      }
-    }
+    /*
+     * AQUÍ SE LANZABA LA LECTURA DEL PLAN CON IA, Y YA NO.
+     *
+     * Cada plan que se subía se mandaba entero a un modelo para sacar de él
+     * las comidas y los ejercicios. Era una lectura pagada por plan, y los
+     * planes no paran: 119 subidos en los últimos treinta días. La coach ha
+     * pedido quitarlo.
+     *
+     * Ahora subir un plan es subir un archivo y nada más. La clienta lo abre
+     * y lo mira. Lo que se leyó en su día sigue guardado y sigue saliendo en
+     * sus pantallas; ver `lib/planes.ts`.
+     */
+
     // Renovar el plan reinicia el ciclo: próxima renovación a +1 mes. Además
     // detiene la secuencia de avisos de espera (plan_notice_stage=24).
     await sbUpsert("profiles", {

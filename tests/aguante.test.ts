@@ -5,41 +5,26 @@
  * rastro queda en unos registros que nadie lee. Los tres salieron de mirar los
  * errores reales de Vercel, no de imaginar casos.
  *
- *  1. La lectura de un plan se pasaba del minuto de Vercel porque el tope era
- *     POR INTENTO y el SDK reintenta dos veces: 30+30+30.
- *  2. Los avisos de un comunicado salían todos a la vez y Resend cortaba:
+ *  1. Los avisos de un comunicado salían todos a la vez y Resend cortaba:
  *     «[comunicados] 11 avisos fallaron».
- *  3. A una clienta con el acceso retirado la pantalla la bloqueaba, pero el
+ *  2. A una clienta con el acceso retirado la pantalla la bloqueaba, pero el
  *     enlace directo del plan le seguía sirviendo el PDF.
+ *
+ * Hubo un tercero —la lectura de un plan se pasaba del minuto de Vercel— que
+ * ya no puede volver: los planes no se leen con IA. Lo vigila
+ * `tests/planes.test.ts`.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { topeModelo } from "../lib/ia";
 import { enviarPorTandas, motivoDeFallo } from "../lib/mailer";
 
 const raiz = join(import.meta.dirname ?? ".", "..");
 const leer = (f: string) => readFileSync(join(raiz, f), "utf8");
 
-// ───────────────────────── 1. el minuto de Vercel ─────────────────────────
-
-test("el tope del modelo apaga los reintentos, que es lo que lo triplicaba", () => {
-  assert.deepEqual(topeModelo(30_000), { timeout: 30_000, maxRetries: 0 });
-});
-
-test("todas las llamadas al modelo llevan tope", () => {
-  // Desde diciembre de 2026 solo queda una: FitAI y las herramientas con foto
-  // se borraron, así que ninguna pantalla de la clienta llama ya a un modelo.
-  for (const f of ["lib/planes.ts"]) {
-    const s = leer(f);
-    assert.ok(s.includes("messages.stream("), `${f} ya no llama al modelo: revisa esta prueba`);
-    assert.match(s, /topeModelo\(/, `${f} llama al modelo sin tope: se comerá el minuto entero`);
-  }
-});
-
-// ──────────────────────── 2. los avisos en tromba ────────────────────────
+// ──────────────────────── 1. los avisos en tromba ────────────────────────
 
 test("los envíos salen de dos en dos, no todos a la vez", async () => {
   const momentos: number[] = [];
