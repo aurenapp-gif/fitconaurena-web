@@ -41,8 +41,15 @@ test("si ya había entrenado con él, se avisa antes de nada", () => {
 
 test("se elige de una lista, no se teclea el correo", () => {
   // El fallo que esto arregla nace de confundir a dos personas parecidas.
-  assert.match(mover, /<select value=\{destino\}/);
-  assert.doesNotMatch(mover, /type="email"|type="text"/);
+  //
+  // Antes era un `<select>`. Ahora es `SelectorClienta`, que SÍ tiene un campo
+  // de texto, pero ese texto solo FILTRA: lo que se manda hacia fuera sale
+  // siempre de la lista de clientas que se le ha dado (ver
+  // tests/selector-clienta.test.ts). Lo que no puede haber aquí es un hueco
+  // donde teclear un correo a pelo y que ese correo sea el destino.
+  assert.match(mover, /<SelectorClienta\n\s+clientas=\{clientas\}\n\s+value=\{destino\}/);
+  assert.doesNotMatch(mover, /type="email"/);
+  assert.doesNotMatch(mover, /onChange=\{\(e\) => setDestino\(e\.target\.value\)\}/);
 });
 
 test("y se confirma diciendo a quién va", () => {

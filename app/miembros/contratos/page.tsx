@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import AppShell from "@/components/AppShell";
+import ContratosLista, { type ClientaFirmas } from "@/components/ContratosLista";
 import { SESSION_COOKIE, verifySession, isAdmin } from "@/lib/members";
 import { sbSelect, sbSignedUrl } from "@/lib/supabase";
 import { CONTRACT_BUCKET, type ContractSignature, type ContractTemplate } from "@/lib/contract";
@@ -40,14 +41,23 @@ export default async function ContratosPage() {
   );
 
   // Agrupar por clienta (email), conservando el orden por fecha desc.
-  const groups = new Map<string, { name: string; items: typeof withUrl }>();
+  //
+  // Al listado solo le bajan los cinco campos que se pintan, no la fila entera
+  // de `contract_signatures`: ahí viven la IP, el navegador y el rastro de la
+  // firma, y eso no tiene por qué viajar al navegador para enseñar un botón de
+  // descargar.
+  const groups = new Map<string, ClientaFirmas>();
   for (const s of withUrl) {
-    const name = nameByEmail.get(s.member_email) || s.signer_name || s.member_email;
+    const fila = { id: s.id, docTitle: s.docTitle, docKind: s.docKind, signedAt: s.signed_at, url: s.url };
     const g = groups.get(s.member_email);
-    if (g) g.items.push(s);
-    else groups.set(s.member_email, { name, items: [s] });
+    if (g) g.items.push(fila);
+    else groups.set(s.member_email, {
+      email: s.member_email,
+      name: nameByEmail.get(s.member_email) || s.signer_name || s.member_email,
+      items: [fila],
+    });
   }
-  const clientas = Array.from(groups.entries()).sort((a, b) => a[1].name.localeCompare(b[1].name, "es"));
+  const clientas = Array.from(groups.values()).sort((a, b) => a.name.localeCompare(b.name, "es"));
 
   return (
     <>
@@ -67,43 +77,7 @@ export default async function ContratosPage() {
               <p className="text-sm text-ink-muted">Todavía no hay contratos firmados. En cuanto una clienta firme, aparecerá aquí su PDF para descargar.</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
-              {clientas.map(([email, { name, items }]) => (
-                <div key={email} className="card-dark p-5 !transform-none">
-                  <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-                    <div className="min-w-0">
-                      <p className="font-bold text-ink truncate">{name}</p>
-                      <p className="text-xs text-ink-subtle truncate">{email}</p>
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-brand text-white shrink-0">
-                      {items.length} firmado{items.length === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    {items.map((s) => (
-                      <div key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-4 py-2.5">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${s.docKind === "anexo_salud" ? "bg-warn text-black" : "bg-brand text-white"}`}>
-                              {s.docKind === "anexo_salud" ? "Anexo salud" : "Contrato"}
-                            </span>
-                            <span className="text-sm text-ink truncate">{s.docTitle}</span>
-                          </div>
-                          <span className="text-xs text-ink-muted">
-                            Firmado el {new Date(s.signed_at).toLocaleDateString("es-ES", { day: "2-digit", month: "long", year: "numeric" })}
-                          </span>
-                        </div>
-                        {s.url ? (
-                          <a href={s.url} target="_blank" rel="noopener noreferrer" className="min-h-[40px] inline-flex items-center text-brand text-sm font-semibold shrink-0">Descargar</a>
-                        ) : (
-                          <span className="text-ink-subtle text-xs shrink-0">No disponible</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ContratosLista clientas={clientas} />
           )}
         </div>
       </main>

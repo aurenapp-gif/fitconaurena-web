@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import SelectorClienta from "@/components/SelectorClienta";
 
 /**
  * Mover un plan a otra clienta. Solo la coach.
@@ -62,11 +63,14 @@ export default function PlanMover({
 
   return (
     <div className="flex flex-wrap items-center gap-2 mt-1">
-      <select value={destino} onChange={(e) => setDestino(e.target.value)}
-        className="text-xs border border-line rounded-lg px-2 py-1.5 bg-page text-ink max-w-[190px]">
-        <option value="">¿A quién?</option>
-        {clientas.map((c) => <option key={c.email} value={c.email}>{c.nombre}</option>)}
-      </select>
+      <SelectorClienta
+        clientas={clientas}
+        value={destino}
+        onChange={setDestino}
+        vacio="¿A quién?"
+        aria-label="Clienta a la que mover el plan"
+        className="w-full max-w-[260px]"
+      />
       <button type="button" onClick={mover} disabled={!destino || estado === "moviendo"}
         className="text-xs font-semibold text-brand disabled:opacity-50 min-h-[32px]">
         {estado === "moviendo" ? "Moviendo…" : "Mover"}

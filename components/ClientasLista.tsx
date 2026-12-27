@@ -41,6 +41,11 @@ export default function ClientasLista({ filas }: { filas: FilaClienta[] }) {
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Buscar clienta por nombre o correo…"
           aria-label="Buscar clienta"
+          // Un correo escrito en el móvil con el teclado corrigiendo y
+          // poniendo mayúsculas no acaba siendo el correo que se quería.
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           className="w-full rounded-xl border border-line bg-page pl-11 pr-4 py-3 text-sm text-ink placeholder:text-ink-subtle outline-none focus:border-brand"
         />
         <svg
@@ -54,11 +59,24 @@ export default function ClientasLista({ filas }: { filas: FilaClienta[] }) {
       </div>
 
       {busca.trim() && (
-        <p className="text-xs text-ink-subtle mb-3">
-          {visibles.length === 0
-            ? "Ninguna clienta coincide."
-            : `${visibles.length} de ${filas.length}`}
-        </p>
+        visibles.length === 0 ? (
+          /*
+           * Este listado NO sale de la base de datos: sale del grupo
+           * «Miembros» de MailerLite. Una clienta con ficha y plan, pero que
+           * no esté en ese grupo, no aparece aquí ni buscándola por su correo.
+           * Decir solo «ninguna coincide» hace pensar que falla el buscador,
+           * cuando lo que falla es que a esa clienta le falta el alta.
+           */
+          <div className="mb-3">
+            <p className="text-xs text-ink-subtle">Ninguna clienta coincide con «{busca.trim()}».</p>
+            <p className="text-xs text-ink-subtle mt-1">
+              Si estás seguro de que existe, puede que no esté en el grupo «Miembros» de MailerLite:
+              este listado sale de ahí, no de su ficha.
+            </p>
+          </div>
+        ) : (
+          <p className="text-xs text-ink-subtle mb-3">{visibles.length} de {filas.length}</p>
+        )
       )}
 
       <div className="grid gap-3">

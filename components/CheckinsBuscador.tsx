@@ -40,6 +40,11 @@ export default function CheckinsBuscador({ fichas }: { fichas: FichaBusqueda[] }
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Buscar clienta por nombre o correo…"
           aria-label="Buscar clienta"
+          // Un correo escrito en el móvil con el teclado corrigiendo y
+          // poniendo mayúsculas no acaba siendo el correo que se quería.
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           className="w-full rounded-xl border border-line bg-page pl-11 pr-4 py-3 text-sm text-ink placeholder:text-ink-subtle outline-none focus:border-brand"
         />
         <svg

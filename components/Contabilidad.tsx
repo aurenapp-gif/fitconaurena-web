@@ -8,6 +8,7 @@ import {
   type Cobro, type Gasto, type Venta,
 } from "@/lib/contabilidad";
 import CampoFecha from "@/components/CampoFecha";
+import SelectorClienta from "@/components/SelectorClienta";
 
 type Clienta = { email: string; nombre: string };
 type Movimiento = (Venta | Cobro | Gasto) & { tipo: "venta" | "cobro" | "gasto" };
@@ -121,10 +122,14 @@ export default function Contabilidad({
           </select>
         )}
 
-        <select value={member} onChange={(e) => setMember(e.target.value)} className={campo} aria-label="Clienta">
-          <option value="">{tipo === "gasto" ? "— Sin clienta (opcional) —" : "— Elige la clienta —"}</option>
-          {clientas.map((c) => <option key={c.email} value={c.email}>{c.nombre}</option>)}
-        </select>
+        <SelectorClienta
+          clientas={clientas}
+          value={member}
+          onChange={setMember}
+          vacio={tipo === "gasto" ? "— Sin clienta (opcional) —" : "— Elige la clienta —"}
+          permiteVacio={tipo === "gasto"}
+          aria-label="Clienta"
+        />
 
         <div className="flex gap-2">
           <input value={importe} onChange={(e) => setImporte(filtraDecimal(e.target.value))}
