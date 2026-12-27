@@ -3,17 +3,13 @@ import { getMembers, isAdmin, adminEmails } from "@/lib/members";
 import { soloClientas } from "@/lib/equipo";
 import { isValidEmail, normalizeEmail } from "@/lib/email";
 import { sbSelect, sbUpsert, sbUpdate } from "@/lib/supabase";
-import { sendCallReminder, sendCheckinReminder, sendCheckinReport, sendEsperaTerminada, sendPlanUpdateEmail } from "@/lib/mailer";
+import { sendCheckinReminder, sendCheckinReport, sendEsperaTerminada, sendPlanUpdateEmail } from "@/lib/mailer";
 import { sendPushToEmail } from "@/lib/push";
 import { periodoDe, tocaAvisar, tocaParteCoach, textoAviso } from "@/lib/revisiones";
-import { DIA_LLAMADA, TEXTO_HORA_LLAMADA } from "@/lib/llamada-grupal";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-function madridDay(): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Madrid", weekday: "short" }).format(new Date());
-}
 function isoDaysAgo(n: number): string {
   return new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 }
@@ -65,7 +61,6 @@ export async function GET(req: NextRequest) {
       try { await fn(); result[key] = "enviado"; } catch (e) { result[key] = `error: ${String(e)}`; }
       await sleep(350); // respeta el límite de Resend (5 emails/seg)
     };
-    await tryStep("call", () => sendCallReminder(to));
     await tryStep("checkin", () => sendCheckinReminder(to));
     // Secuencia del plan (las mismas que envía el cron real):
     await tryStep("plan_6h", () => sendPlanUpdateEmail(to, {
@@ -114,7 +109,6 @@ export async function GET(req: NextRequest) {
   // alguien les dé de alta en la lista de correo por error.
   const members = await soloClientas(await getMembers(), (m) => m.email);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
-  let callSent = 0;
   let checkinSent = 0;
 
   // El cron corre cada hora (UTC), pero los recordatorios de videollamada y de
@@ -124,32 +118,20 @@ export async function GET(req: NextRequest) {
   const REMINDER_HOUR = 10; // 10:00 (hora de Madrid)
   const nowHour = madridHour(new Date());
 
-  // 1) Recordatorio de videollamada el día de la llamada (idempotente: si el
-  //    cron se dispara dos veces el mismo día, no reenvía gracias a
-  //    last_call_reminder). El día y la hora viven en lib/llamada-grupal.
-  if (madridDay() === DIA_LLAMADA && nowHour >= REMINDER_HOUR) {
-    let callMap = new Map<string, string | null>();
-    try {
-      const profs = await sbSelect<{ email: string; last_call_reminder: string | null }>("profiles", "select=email,last_call_reminder");
-      callMap = new Map(profs.map((p) => [p.email, p.last_call_reminder]));
-    } catch (e) { console.error("[cron] call map", e); }
-
-    for (const m of members) {
-      if (callMap.get(m.email) === today) continue; // ya avisada hoy
-      try {
-        await sendCallReminder(m.email);
-        sendPushToEmail(m.email, {
-          title: "Hoy toca videollamada 📞",
-          body: `Nos vemos a las ${TEXTO_HORA_LLAMADA} (Madrid) en tu sesión con Aurena.`,
-          // Al hub: ahí está la cuenta atrás y el botón de acceso a la sala.
-          // (/miembros/agenda es el calendario de la coach y redirige a las clientas.)
-          url: "/miembros",
-        }).catch((e) => console.error("[cron] push call", e));
-        await sbUpsert("profiles", { email: m.email, last_call_reminder: today, updated_at: new Date().toISOString() });
-        callSent++;
-      } catch (e) { console.error("[cron] call", m.email, e); }
-    }
-  }
+  /*
+   * AQUÍ IBA EL AVISO AUTOMÁTICO DE LA VIDEOLLAMADA DE LOS DOMINGOS.
+   *
+   * Cada domingo salían un correo y una notificación a todas las clientas
+   * recordando la llamada de las 19:30. Se ha quitado a petición de la coach:
+   * no es que fallara, es que ya no se quiere mandar.
+   *
+   * Lo que NO se ha tocado: la cuenta atrás y el botón de entrar a la sala
+   * siguen en el área de la clienta, y el correo de bienvenida sigue contando
+   * cuándo es la llamada. Si algún día se quiere recuperar el aviso, lo que
+   * había está en el historial de git (PR «se quita el aviso automático de la
+   * videollamada de los domingos»), y la columna `profiles.last_call_reminder`
+   * sigue en la base de datos sin que nadie la escriba.
+   */
 
   // 1b) FIN DEL PLAZO DE ESPERA. A quien eligió la Opción 2 del Anexo II-A se
   //     le abrió el acceso solo a partir de `access_from`. El día que llega, se
@@ -326,5 +308,5 @@ export async function GET(req: NextRequest) {
     console.error("[cron] plan sequence", e);
   }
 
-  return NextResponse.json({ ok: true, quincena: periodo.inicio, diaDeQuincena: periodo.dia, callSent, esperaAvisada, checkinSent, reportSent, habitPushed, planSeqSent });
+  return NextResponse.json({ ok: true, quincena: periodo.inicio, diaDeQuincena: periodo.dia, esperaAvisada, checkinSent, reportSent, habitPushed, planSeqSent });
 }

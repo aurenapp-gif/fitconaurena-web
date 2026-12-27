@@ -1,8 +1,8 @@
 /**
  * El día y la hora de la llamada grupal.
  *
- * Viven en un solo sitio a propósito: cuenta atrás, recordatorios y correos
- * salen todos de ahí. La prueba de que eso se respeta es que
+ * Viven en un solo sitio a propósito: la cuenta atrás, el panel de la coach y
+ * los correos salen todos de ahí. La prueba de que eso se respeta es que
  * cambiar la constante cambie los textos, y que no quede ningún día escrito a
  * mano por el camino — que fue justo lo que pasó: quedó un «jueves» suelto en
  * el ejemplo de una votación y parecía que la llamada seguía siendo ese día.
@@ -71,4 +71,35 @@ test("no queda ningún día de la semana escrito a mano", () => {
     malos, [],
     "la llamada no puede llevar un día escrito a mano: sale de lib/llamada-grupal.ts"
   );
+});
+
+test("ya no sale ningún aviso automático de la llamada", () => {
+  /*
+   * Cada domingo salían un correo y una notificación a las cuarenta y tantas
+   * clientas recordando la llamada. La coach pidió quitarlo. Esta prueba está
+   * para que no vuelva solo: es el tipo de cosa que se «arregla» sin querer
+   * al tocar el cron.
+   *
+   * Lo que sí sigue: la cuenta atrás y el enlace de la sala en el área de la
+   * clienta. Eso no manda nada, lo mira ella cuando entra.
+   */
+  const cron = fs.readFileSync(path.join(import.meta.dirname ?? ".", "..", "app/api/cron/route.ts"), "utf8");
+  const mailer = fs.readFileSync(path.join(import.meta.dirname ?? ".", "..", "lib/mailer.ts"), "utf8");
+
+  assert.doesNotMatch(cron, /sendCallReminder/, "el cron ha vuelto a mandar el correo de la llamada");
+  assert.doesNotMatch(mailer, /export async function sendCallReminder/, "ha vuelto la plantilla del correo de la llamada");
+  // Se busca el USO, no la palabra: en el cron queda un comentario que
+  // explica por qué se quitó y nombra la columna.
+  assert.doesNotMatch(cron, /last_call_reminder:/, "el cron ha vuelto a apuntar a quién ha avisado");
+  assert.doesNotMatch(cron, /select=email,last_call_reminder/, "el cron ha vuelto a mirar a quién avisó");
+  // La notificación al móvil iba con el correo: tampoco tiene que quedar.
+  assert.doesNotMatch(cron, /Hoy toca videollamada/, "ha vuelto el aviso al móvil de la llamada");
+});
+
+test("la cuenta atrás y el enlace de la sala siguen en pie", () => {
+  // Quitar el aviso no es quitar la llamada: el día y la hora se siguen
+  // viendo, y la coach sigue pudiendo cambiar el enlace de Zoom.
+  const cuenta = fs.readFileSync(path.join(import.meta.dirname ?? ".", "..", "components/CallCountdown.tsx"), "utf8");
+  assert.match(cuenta, /proximaLlamada/);
+  assert.match(cuenta, /TEXTO_HORA_LLAMADA/);
 });
