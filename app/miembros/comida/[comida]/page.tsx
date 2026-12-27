@@ -7,7 +7,7 @@ import { Grupo, NotaCoach } from "@/components/Grupo";
 import { requireMember } from "@/lib/guard";
 import { isAdmin, adminEmails } from "@/lib/members";
 import { isMissingTable, sbSelect } from "@/lib/supabase";
-import { leerPlanSinBloquear } from "@/lib/planes";
+import { lecturaGuardada } from "@/lib/planes";
 import { claveComida, comidasDeHoy, momentoDe } from "@/lib/dia";
 import { hoyMadrid } from "@/lib/renovaciones";
 import { lineaItem } from "@/lib/plan-estructura";
@@ -34,7 +34,7 @@ export default async function ComidaPage({ params }: { params: { comida: string 
 
   const plan = planes[0] ?? null;
   // Sin esperar: si el plan aún no está leído se enseña el PDF.
-  const leido = plan ? leerPlanSinBloquear(plan) : null;
+  const leido = plan ? lecturaGuardada(plan) : null;
   const estructura = leido?.estructura?.tipo === "nutricion" ? leido.estructura : null;
   const hoyComidas = comidasDeHoy(estructura, hoy);
   const comida = hoyComidas?.comidas.find((c) => claveComida(c.nombre) === clave);

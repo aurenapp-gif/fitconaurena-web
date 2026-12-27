@@ -20,7 +20,7 @@ import { miles } from "@/lib/suplementos";
 import { LITROS_POR_VASO, litrosDeVasos, rachaDias, semanaDe, textoLitros } from "@/lib/habitos";
 import ApuntarHoy from "@/components/ApuntarHoy";
 import { enlaceSala } from "@/lib/ajustes";
-import { leerPlan } from "@/lib/planes";
+import { lecturaGuardada } from "@/lib/planes";
 import { claveComida, comidasDeHoy, momentoDe, resumenComida } from "@/lib/dia";
 import ComidasDelDia, { type FilaComida } from "@/components/ComidasDelDia";
 
@@ -156,9 +156,10 @@ export default async function MiembrosPage() {
 
   // ---- Planes vigentes -----------------------------------------------------
   const nut = planes.find((p) => p.type === "nutricion") ?? null;
-  // El plan ya está leído (se lee al subirlo), así que esto no hace esperar a
-  // nadie: solo saca de la base lo que le toca hoy.
-  const leidoNut = nut ? await leerPlan({ id: nut.id, type: "nutricion", file_path: null, contenido: nut.contenido, contenido_at: nut.contenido_at, estructura: nut.estructura }).catch(() => null) : null;
+  // Solo saca de la base lo que se leyó en su día. Los planes nuevos ya no se
+  // leen, así que aquí vendrá `null` y el bloque de «hoy toca» no sale: ella
+  // abre su plan y lo mira.
+  const leidoNut = nut ? lecturaGuardada({ id: nut.id, type: "nutricion", file_path: null, contenido: nut.contenido, contenido_at: nut.contenido_at, estructura: nut.estructura }) : null;
   const hoyComidas = comidasDeHoy(leidoNut?.estructura?.tipo === "nutricion" ? leidoNut.estructura : null, hoy);
   const puedeMarcar = comidasHechas !== null;
   const marcadas = new Set((comidasHechas ?? []).map((m) => m.comida));

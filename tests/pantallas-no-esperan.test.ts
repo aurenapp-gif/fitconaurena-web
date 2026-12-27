@@ -1,15 +1,15 @@
 /**
- * Las pantallas de la clienta no esperan por el modelo.
+ * Las pantallas de la clienta se apañan SIN lectura del plan.
  *
- * EL FALLO. «Mi entreno», una comida y su revisión llamaban a `leerPlan`
- * mientras se dibujaban. Si el plan ya estaba leído, sale de la base al
- * instante y no pasa nada. Pero si NO lo estaba, la pantalla se quedaba
- * esperando una llamada al modelo de hasta treinta segundos dentro de un
- * render que Vercel corta mucho antes: para ella, la pantalla no carga.
+ * Antes esto era un problema de tiempo: «Mi entreno», una comida y su revisión
+ * llamaban al modelo mientras se dibujaban y la pantalla se quedaba colgada
+ * treinta segundos. Ya no: los planes no se leen con IA.
  *
- * Y no era un caso raro. La lectura se lanza al subir el plan, en segundo
- * plano, y esa lectura se moría por tiempo (seis veces en una semana).
- * Justo los planes que fallaban eran los que dejaban la pantalla colgada.
+ * Pero el respaldo que se puso entonces es ahora lo PRINCIPAL, no el plan B.
+ * Un plan nuevo no se lee, así que estas tres pantallas se dibujan sin lectura
+ * siempre: enseñan el archivo del plan y la lista que escribió la coach. Si
+ * alguien se carga ese respaldo, la clienta se queda con la pantalla vacía, y
+ * esta vez sin aviso, porque ya no hay nada que llegue tarde.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -25,33 +25,30 @@ const PANTALLAS = [
   "app/miembros/checkins/page.tsx",
 ];
 
-test("ninguna pantalla de la clienta espera a que se lea el plan", () => {
+test("ninguna pantalla de la clienta espera por nada al dibujarse", () => {
   for (const f of PANTALLAS) {
     const s = leer(f);
-    assert.ok(!/await leerPlan\(/.test(s), `${f} espera por el modelo al dibujarse`);
-    assert.match(s, /leerPlanSinBloquear\(/, `${f} debería usar la lectura que no bloquea`);
+    // `lecturaGuardada` no espera: mira lo que hay en la fila y vuelve.
+    assert.ok(!/await leerPlan\(/.test(s), `${f} espera por una lectura al dibujarse`);
+    assert.ok(!/leerPlanSinBloquear\(/.test(s), `${f} usa una función que ya no existe`);
+    assert.match(s, /lecturaGuardada\(/, `${f} debería leer solo lo ya guardado`);
   }
 });
 
 test("y cada una sabe apañarse sin la lectura", () => {
-  // Si no hubiera respaldo, no esperar sería dejarla con la pantalla vacía.
+  // ESTO ES LO QUE VE AHORA UNA CLIENTA CON UN PLAN NUEVO. Sin respaldo, la
+  // pantalla se queda en blanco.
   assert.match(leer("app/miembros/entreno/page.tsx"), /diasDeRespaldo\(plan\.exercises\)/);
   assert.match(leer("app/miembros/checkins/page.tsx"), /aMano\.length > 0 \? aMano : delPdf/);
   assert.match(leer("app/miembros/comida/[comida]/page.tsx"), /leido\?\.estructura\?\.tipo === "nutricion" \? leido\.estructura : null/);
 });
 
-test("la lectura queda encargada para la próxima visita, no se tira", () => {
-  const s = leer("lib/planes.ts");
-  const i = s.indexOf("export function leerPlanSinBloquear");
-  const cuerpo = s.slice(i, s.indexOf("\n}", i));
-  assert.match(cuerpo, /lecturaGuardada\(plan\)/, "no reutiliza lo ya leído");
-  assert.match(cuerpo, /waitUntil\(tarea\)/, "la lectura se perdería al congelarse la función");
-});
-
-test("el freno contra releer sin parar sigue en su sitio", () => {
-  // Sin esto, cada visita suya volvería a pagar la lectura de un plan que no
-  // se deja leer. El freno es `contenido_at`.
+test("la distinción entre «sin lectura» y «lectura vacía» sigue en pie", () => {
+  // Son casos distintos para quien pinta: `null` es que nunca se leyó —lo
+  // normal desde que se quitó la IA— y la lectura vacía, que se intentó en su
+  // día y ese archivo no se dejó entender. Las dos acaban enseñando el
+  // archivo, pero la decisión vive en un solo sitio.
   const s = leer("lib/planes.ts");
   assert.match(s, /if \(plan\.contenido_at\) return VACIO;/);
-  assert.match(s, /marcaIlegible/);
+  assert.match(s, /return null;/);
 });

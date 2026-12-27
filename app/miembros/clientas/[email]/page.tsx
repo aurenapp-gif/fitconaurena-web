@@ -8,7 +8,6 @@ import VerComo from "@/components/VerComo";
 import PlanMover from "@/components/PlanMover";
 import AccesoDirecto from "@/components/AccesoDirecto";
 import PlanDelete from "@/components/PlanDelete";
-import PlanReleer from "@/components/PlanReleer";
 import MacrosPlan from "@/components/MacrosPlan";
 import PlanTypeSwitch from "@/components/PlanTypeSwitch";
 import RenewalSetter from "@/components/RenewalSetter";
@@ -577,12 +576,6 @@ export default async function ClientaPage({ params }: { params: { email: string 
                         etiqueta={`${p.type === "nutricion" ? "Nutrición" : "Entrenamiento"}${p.title ? ` · ${p.title}` : ""}`}
                         clientas={clientasParaMover}
                       />
-                    )}
-                    {/* Un plan de entrenamiento que no se pudo leer deja a la
-                        clienta sin ejercicios que apuntar, y hasta ahora solo
-                        lo sabía ella. */}
-                    {p.type === "entrenamiento" && !p.estructura && p.contenido_at && (
-                      <PlanReleer id={p.id} />
                     )}
                     {p.type === "nutricion" && (
                       <div className="border-t border-line mt-1.5 pt-1.5">
