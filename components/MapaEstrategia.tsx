@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MAX_DETALLE, MAX_FASES, MAX_TITULO, type Fase } from "@/lib/estrategia";
+import SelectorClienta from "@/components/SelectorClienta";
 
 type Fila = { titulo: string; detalle: string };
 
@@ -174,12 +175,14 @@ export default function MapaEstrategia({
       {otras.length > 0 && (
         <div className="border-t border-line pt-3 flex items-center gap-2 flex-wrap">
           <span className="text-xs text-ink-subtle">Copiar el mapa de otra clienta:</span>
-          <select value={copiarDe} onChange={(e) => setCopiarDe(e.target.value)}
+          <SelectorClienta
+            clientas={otras}
+            value={copiarDe}
+            onChange={setCopiarDe}
+            vacio="— elige —"
             aria-label="Clienta de la que copiar el mapa"
-            className="rounded-xl border border-line bg-page px-3 py-2 text-sm text-ink">
-            <option value="">— elige —</option>
-            {otras.map((o) => <option key={o.email} value={o.email}>{o.nombre}</option>)}
-          </select>
+            className="w-full max-w-[280px]"
+          />
           <button type="button" onClick={copiar} disabled={!copiarDe || estado === "guardando"}
             className="btn-outline text-sm px-4 py-2 disabled:opacity-40">Copiar</button>
           <span className="text-xs text-ink-subtle w-full">Copia los textos, no por dónde va la otra.</span>
