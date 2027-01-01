@@ -435,3 +435,25 @@ test("las pegas se calculan en el servidor, no en el navegador", () => {
   assert.doesNotMatch(lista, /pegasDeFirma/);
   assert.match(lista, /pegas\?: string\[\]/);
 });
+
+test("cambiar la forma de pago de un contrato ya asignado SE GUARDA", () => {
+  /*
+   * El insert de la asignación ignora los duplicados. Sin una escritura aparte,
+   * el botón de «Cambiar» mentía: se elegía otra forma de pago, se guardaba sin
+   * dar error, y el contrato seguía con la de antes.
+   */
+  const asignar = leer("app/api/miembros/contrato/asignar/route.ts");
+  assert.match(asignar, /sbUpdate\(\s*\n?\s*"contract_assignments"/);
+  assert.match(asignar, /status=eq\.pendiente/, "solo se toca lo que aún no está firmado");
+  assert.match(leer("app/api/miembros/clientas/alta/route.ts"), /status=eq\.pendiente/);
+});
+
+test("una firma ya hecha no se reescribe nunca", () => {
+  // Cambiar la forma de pago de un contrato firmado sería cambiar un documento
+  // después de haberlo firmado. El filtro de `pendiente` es lo que lo impide.
+  const asignar = leer("app/api/miembros/contrato/asignar/route.ts");
+  const i = asignar.indexOf('sbUpdate(');
+  const bloque = asignar.slice(i, i + 400);
+  assert.match(bloque, /status=eq\.pendiente/);
+  assert.doesNotMatch(bloque, /status=eq\.firmado/);
+});

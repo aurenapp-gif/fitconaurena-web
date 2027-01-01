@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySession, isAdmin, createMagicToken, esCorreoDePrueba } from "@/lib/members";
 import { isValidEmail, normalizeEmail } from "@/lib/email";
 import { sendWelcomeEmail } from "@/lib/mailer";
-import { sbUpsert, sbSelect, sbInsertIgnore } from "@/lib/supabase";
+import { sbUpsert, sbSelect, sbInsertIgnore, sbUpdate } from "@/lib/supabase";
 import { nuevoVencimiento } from "@/lib/profile";
 import { esFormaPago, type ContractTemplate } from "@/lib/contract";
 import { siteOrigin } from "@/lib/routeUtils";
@@ -111,6 +111,14 @@ export async function POST(req: NextRequest) {
         ...(pago ? { forma_pago: pago } : {}),
       }, "member_email,template_id");
       await assign(templateId, formaPago);
+      // Si ya tenía ese contrato asignado y pendiente (un alta repetida), el
+      // insert de arriba lo ignora: la forma de pago nueva se escribe aparte,
+      // para que no se quede con la de la vez anterior.
+      await sbUpdate(
+        "contract_assignments",
+        `member_email=eq.${encodeURIComponent(email)}&template_id=eq.${encodeURIComponent(templateId)}&status=eq.pendiente`,
+        { forma_pago: formaPago },
+      ).catch((e) => console.error("[alta] forma de pago", e));
       const anexo = (await sbSelect<ContractTemplate>(
         "contract_templates",
         "select=id&kind=eq.anexo_salud&active=is.true&order=created_at.desc&limit=1"
