@@ -684,7 +684,7 @@ export default async function ClientaPage({ params }: { params: { email: string 
             <ContractAssign
               memberEmail={member}
               templates={allTemplates.filter((t) => t.active)}
-              assignments={assignments.map((a) => ({ id: a.id, template_id: a.template_id, status: a.status }))}
+              assignments={assignments.map((a) => ({ id: a.id, template_id: a.template_id, status: a.status, forma_pago: a.forma_pago ?? null }))}
               exempt={profile?.contracts_exempt !== false}
             />
 

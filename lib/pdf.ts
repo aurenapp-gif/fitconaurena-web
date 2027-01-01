@@ -17,6 +17,7 @@
  */
 
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
+import { ENTRADILLA_IMPAGO, TITULO_IMPAGO, clausulasImpago } from "@/lib/impago";
 import {
   revisaRelleno,
   OPCION_INMEDIATO,
@@ -27,6 +28,7 @@ import {
   IMAGEN_ANONIMO,
   IMAGEN_NO,
   IMAGEN_SI,
+  FORMAS_PAGO,
   PAGO_CUOTAS,
   PAGO_FINANCIACION,
   PAGO_UNICO,
@@ -238,14 +240,14 @@ async function fillTemplateForm(pdf: PDFDocument, opts: SignedPdfInput): Promise
     if (pago === PAGO_CUOTAS) checks.push("pago_cuotas");
 
     /*
-     * El día de cargo lo dice ELLA, no lo deducimos.
+     * El día de cargo SOLO cuando cobramos nosotros.
      *
-     * Antes se rellenaba con el día del mes en que empezaba el servicio, que es
-     * una inferencia nuestra: en el contrato firmado parecía un dato pactado
-     * cuando nadie se lo había preguntado. Si paga de una vez, no hay día que
-     * poner y el hueco se queda como está.
+     * Es el día del mes en que se le dio de alta, que es cuando arranca el
+     * primer pago. Con Sequra no se escribe nada: las fechas las pone Sequra, y
+     * poner una nuestra sería prometer un calendario que no controlamos. Con
+     * pago único no hay cuota que cargar.
      */
-    if (pago !== PAGO_UNICO) texts.dia_cargo = asText(v.dia_cargo);
+    if (pago === PAGO_CUOTAS) texts.dia_cargo = asText(v.dia_cargo);
 
     // ---- ANEXO III: consumidora o profesional ----
     const condicion = asText(v.condicion_cliente);
@@ -365,6 +367,44 @@ export async function buildSignedContractPdf(opts: SignedPdfInput): Promise<Uint
     }
   }
 
+  /* ------ ADENDA DE IMPAGO ------
+   *
+   * Lo que faltaba en el contrato: qué pasa si se deja de pagar. Va en el
+   * documento firmado, justo antes de la firma, y el MISMO texto se le enseña
+   * en pantalla encima del botón de firmar. Imprimirlo solo aquí no obligaría a
+   * nada: nadie queda atado por lo que no ha podido leer.
+   *
+   * Depende de cómo pague, porque con Sequra la deuda no es nuestra.
+   */
+  const clausulas = opts.kind === "anexo_salud" ? [] : clausulasImpago(asText(opts.fieldValues.forma_pago));
+  if (clausulas.length) {
+    let page = pdf.addPage(A4);
+    let y = A4[1] - M;
+
+    page.drawText("fitconaurena", { x: M, y, size: 16, font: bold, color: INK });
+    page.drawRectangle({ x: M, y: y - 10, width: contentW, height: 2, color: BRAND });
+    y -= 44;
+    page.drawText(TITULO_IMPAGO, { x: M, y, size: 13, font: bold, color: INK });
+    y -= 18;
+    y = drawWrapped(page, ENTRADILLA_IMPAGO, { x: M, y, maxW: contentW, size: 9, font, color: MUTED, lineHeight: 12 });
+    y -= 14;
+
+    clausulas.forEach((c, i) => {
+      // Una cláusula no se parte entre dos páginas por la mitad del título: si
+      // no cabe el encabezado más un par de líneas, empieza página nueva.
+      if (y < M + 90) {
+        page = pdf.addPage(A4);
+        y = A4[1] - M;
+        page.drawText("fitconaurena", { x: M, y, size: 12, font: bold, color: MUTED });
+        y -= 30;
+      }
+      page.drawText(`${i + 1}. ${c.titulo}`, { x: M, y, size: 10.5, font: bold, color: INK });
+      y -= 15;
+      y = drawWrapped(page, c.texto, { x: M, y, maxW: contentW, size: 9.5, font, color: INK, lineHeight: 13 });
+      y -= 12;
+    });
+  }
+
   // ------ Página final: FIRMA + metadatos ------
   {
     const page = pdf.addPage(A4);
@@ -411,6 +451,11 @@ export async function buildSignedContractPdf(opts: SignedPdfInput): Promise<Uint
           ? (opts.fieldValues.reconoce_perdida === true ? "Aceptado" : "NO aceptado")
           : "No aplica",
       );
+      // La forma de pago, a la vista en el certificado: es el primer dato que
+      // se busca el día que hay que reclamar, y estaba en blanco en los 42
+      // contratos firmados hasta enero de 2027.
+      const formaPago = asText(opts.fieldValues.forma_pago);
+      row("Forma de pago", FORMAS_PAGO.find((f) => f.value === formaPago)?.label ?? "No consta");
     }
 
     y -= 16;

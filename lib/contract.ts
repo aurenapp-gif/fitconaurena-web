@@ -38,6 +38,8 @@ export type ContractAssignment = {
   assigned_by: string | null;
   assigned_at: string;
   signed_at: string | null;
+  /** Forma de pago elegida por la coach al dar el alta. De aquí pasa al PDF. */
+  forma_pago: string | null;
 };
 
 /** Firma emitida por la clienta sobre una asignación. */
@@ -118,80 +120,75 @@ export const OPCION_DIFERIDO = "diferido";
 export const DIAS_DESISTIMIENTO = 14;
 
 export const INICIO_FIELDS: ContractField[] = [
-  {
-    key: "inicio_servicio",
-    label: "¿Cuándo quieres empezar?",
-    type: "radio",
-    required: true,
-    hint: `Tienes ${DIAS_DESISTIMIENTO} días naturales para desistir del contrato sin dar explicaciones. Elige una de las dos opciones.`,
-    options: [
-      {
-        value: OPCION_INMEDIATO,
-        label: "Quiero empezar ya",
-        detalle:
-          "Solicito EXPRESAMENTE que la prestación del servicio y el suministro íntegro de los contenidos digitales y del acceso a la plataforma comiencen de forma inmediata, antes de que finalice el plazo de catorce días.",
-        destacar: true,
-      },
-      {
-        value: OPCION_DIFERIDO,
-        label: "Prefiero esperar",
-        detalle:
-          "El servicio comenzará una vez transcurrido el plazo de catorce días naturales, conservando íntegro mi derecho de libre resolución durante dicho plazo.",
-      },
-    ],
-  },
+  /*
+   * NO SE LE PREGUNTA CUÁNDO EMPIEZA, PORQUE NO HAY ELECCIÓN: el programa
+   * arranca el mismo día, con el alta en la plataforma y el grupo con el equipo.
+   *
+   * Pero eso no se puede dar por hecho y callar. Si el servicio empieza de
+   * verdad el día uno y ella no lo ha PEDIDO EXPRESAMENTE ni ha reconocido que
+   * con ello pierde el derecho de desistimiento, conserva los catorce días para
+   * pedir el 100 % del importe con el servicio ya dado. Le pasa a 6 de las 42
+   * que firmaron antes de que esto existiera.
+   *
+   * Así que deja de ser una pregunta con dos opciones y pasa a ser una sola
+   * casilla: ella no decide nada, confirma lo que ya está pactado. Sin marcarla
+   * no se firma.
+   */
   {
     key: "reconoce_perdida",
     label:
-      "RECONOZCO Y ACEPTO que, una vez suministrados los contenidos digitales y habilitado el acceso a la plataforma, PIERDO MI DERECHO DE LIBRE RESOLUCIÓN respecto de ellos; y que, si desisto tras haber comenzado la prestación, deberé abonar el importe proporcional al servicio ya prestado conforme a la ponderación de valor del Anexo III-B.",
+      "SOLICITO EXPRESAMENTE que el Programa comience HOY (con el alta en la plataforma y el inicio del trabajo con el equipo), sin esperar a que transcurran los catorce días naturales. Y RECONOZCO Y ACEPTO que, una vez habilitado ese acceso y suministrados los contenidos digitales, PIERDO MI DERECHO DE LIBRE RESOLUCIÓN respecto de ellos; y que, si desisto tras haber comenzado la prestación, deberé abonar el importe proporcional al servicio ya prestado conforme a la ponderación de valor del Anexo III-B.",
     type: "checkbox",
-    requiredIf: { key: "inicio_servicio", value: OPCION_INMEDIATO },
+    required: true,
   },
 ];
 
 /**
  * FORMA DE PAGO — ANEXO III
  *
- * EL AGUJERO QUE TAPA. El contrato en PDF tiene tres casillas de forma de pago
- * —pago único, financiación con entidad tercera, pago en cuotas— y un hueco
- * para el día de cargo. La app nunca las rellenaba: los 42 contratos firmados
- * hasta ahora salieron con esa parte EN BLANCO. Un contrato sin forma de pago
- * marcada no dice cómo ni cuándo se paga, que es justo lo que hay que acreditar
- * cuando alguien deja de pagar.
+ * NO SE LE PREGUNTA A LA CLIENTA. Se elige al darla de alta, a la vez que su
+ * contrato: para entonces ya está vendido y se sabe cómo paga. Preguntárselo
+ * otra vez al firmar solo abre la puerta a que lo marcado en el contrato no
+ * coincida con lo que se le cobra, y entonces el documento firmado dice una
+ * cosa y el banco otra.
  *
- * El importe NO se pregunta: va impreso en el propio contrato (cada plantilla
- * es de un precio) y preguntarlo solo abriría la puerta a que no coincidan.
+ * Vive en la asignación (`contract_assignments.forma_pago`) y de ahí pasa a las
+ * casillas del PDF y a la firma. Si no se eligió ninguna, el contrato no sale
+ * completo y NO SE FIRMA: el aviso llega a la coach, no a la clienta.
+ *
+ * El importe tampoco se pregunta: va impreso en el propio contrato, que es una
+ * plantilla por precio.
  */
 export const PAGO_UNICO = "unico";
 export const PAGO_FINANCIACION = "financiacion";
 export const PAGO_CUOTAS = "cuotas";
 
-/** Día de cargo como máximo el 28: el 29, 30 y 31 no existen todos los meses. */
-export const DIA_CARGO_MAX = 28;
-
-export const PAGO_FIELDS: ContractField[] = [
+/**
+ * Las tres formas de pago tal y como se le ofrecen a la coach, con la casilla
+ * del Anexo III que marca cada una.
+ */
+export const FORMAS_PAGO: { value: string; label: string; detalle: string }[] = [
   {
-    key: "forma_pago",
-    label: "¿Cómo vas a pagar el programa?",
-    type: "radio",
-    required: true,
-    hint: "El importe y las condiciones de cada opción están en el Anexo III del contrato que tienes arriba.",
-    options: [
-      { value: PAGO_UNICO, label: "Pago único", detalle: "Un solo pago por el importe íntegro del programa." },
-      { value: PAGO_FINANCIACION, label: "Financiación con entidad tercera", detalle: "La financiación se contrata con la entidad, no con FITCON; el programa se abona íntegro por esa vía." },
-      { value: PAGO_CUOTAS, label: "Pago en cuotas", detalle: "Cuotas mensuales según el Anexo III, cargadas el mismo día de cada mes." },
-    ],
+    value: PAGO_UNICO,
+    label: "Pago único",
+    detalle: "Un solo pago por el importe íntegro, por transferencia o por enlace de pago. Marca «A) Pago único».",
   },
   {
-    key: "dia_cargo",
-    label: "Día del mes en que se te cargará la cuota",
-    type: "text",
-    requiredIf: { key: "forma_pago", value: [PAGO_CUOTAS, PAGO_FINANCIACION] },
-    hint: `Un número del 1 al ${DIA_CARGO_MAX}`,
-    placeholder: "Ej.: 5",
-    minLen: 1,
+    value: PAGO_FINANCIACION,
+    label: "Fraccionado con Sequra",
+    detalle: "Lo financia Sequra: cobra ella y reclama ella. Marca «B) Financiación con entidad tercera».",
+  },
+  {
+    value: PAGO_CUOTAS,
+    label: "Fraccionado por nosotros",
+    detalle: "Hasta 3 cuotas cobradas por FITCON, el mismo día de cada mes en que se dio de alta. Marca «C) Pago en cuotas».",
   },
 ];
+
+/** ¿Es una de las tres formas de pago que conocemos? */
+export function esFormaPago(v: unknown): boolean {
+  return typeof v === "string" && FORMAS_PAGO.some((f) => f.value === v);
+}
 
 /**
  * CONSUMIDORA O PROFESIONAL — ANEXO III
@@ -342,11 +339,13 @@ export function fieldsFor(kind: ContractKind): ContractField[] {
    * EL ORDEN IMPORTA, y no es estético.
    *
    * Primero quién es y en qué condición contrata, porque de ser consumidora o
-   * profesional depende que tenga o no los catorce días. Luego cuándo empieza,
-   * luego cómo paga, y al final la imagen, que es lo único que puede decir que
-   * no sin consecuencias.
+   * profesional depende que tenga o no los catorce días. Luego la petición
+   * expresa de empezar hoy, y al final la imagen, que es lo único que puede
+   * decir que no sin consecuencias.
+   *
+   * La forma de pago NO está aquí: la elige la coach al dar el alta.
    */
-  return [...CONTRACT_FIELDS, ...CONDICION_FIELDS, ...INICIO_FIELDS, ...PAGO_FIELDS, ...IMAGEN_FIELDS];
+  return [...CONTRACT_FIELDS, ...CONDICION_FIELDS, ...INICIO_FIELDS, ...IMAGEN_FIELDS];
 }
 
 /* ------------------------------------------------------------------ *
@@ -429,14 +428,12 @@ export function revisaTelefono(tel: string): string | null {
   return null;
 }
 
-/** El día de cargo de la cuota. */
-export function revisaDiaCargo(valor: string): string | null {
-  const n = Number(valor.trim());
-  if (!Number.isInteger(n) || n < 1 || n > DIA_CARGO_MAX) {
-    return `El día de cargo tiene que ser un número del 1 al ${DIA_CARGO_MAX}.`;
-  }
-  return null;
-}
+/*
+ * Aquí estaba `revisaDiaCargo`, que comprobaba que el día de cargo fuera del 1
+ * al 28. Ya no hace falta: la clienta no escribe ningún día. El día sale del
+ * día del mes en que se le dio de alta, y de los meses cortos se encarga el
+ * propio contrato («si ese día no existe en el mes, el último día del mes»).
+ */
 
 /** ¿Este campo es obligatorio con los valores que hay ahora mismo? */
 export function esObligatorio(f: ContractField, values: Record<string, unknown>): boolean {
@@ -522,11 +519,6 @@ export function validateFields(kind: ContractKind, values: Record<string, unknow
 
   if (kind === "anexo_salud") return null;
 
-  if (esObligatorio(PAGO_FIELDS[1], values)) {
-    const err = revisaDiaCargo(texto("dia_cargo"));
-    if (err) return err;
-  }
-
   /*
    * COHERENCIA. Todo lo de abajo comprueba que lo que llega no se contradiga.
    * No es paranoia: si llega una combinación imposible, el envío no viene de la
@@ -534,20 +526,20 @@ export function validateFields(kind: ContractKind, values: Record<string, unknow
    * guardar ninguno, porque parece válido hasta que alguien lo mira de cerca.
    */
 
-  // Anexo II-A: reconocer la pérdida del derecho solo tiene sentido empezando ya.
-  if (texto("inicio_servicio") === OPCION_DIFERIDO && values.reconoce_perdida === true) {
-    return "La declaración de pérdida del derecho solo se aplica si eliges empezar ya.";
+  /*
+   * LO QUE NO VIENE DE ELLA. La forma de pago la elige la coach al dar el alta,
+   * el día de cargo sale del día del alta y el inicio es siempre hoy. Si alguno
+   * llega en el envío, no viene de la pantalla: se rechaza en lugar de
+   * guardarlo. Un dato de pago de origen desconocido dentro de un contrato
+   * firmado es peor que un hueco, porque parece pactado.
+   */
+  for (const k of ["forma_pago", "dia_cargo", "inicio_servicio"]) {
+    if (values[k] !== undefined) return "Ese dato no se rellena aquí.";
   }
 
   // Anexo III: el NIF es de la empresa; sin contratar como empresa, sobra.
   if (texto("condicion_cliente") !== CONDICION_PROFESIONAL && texto("nif_empresa")) {
     return "El NIF solo se pide si contratas como profesional o empresa.";
-  }
-
-  // Anexo III: el día de cargo es de las cuotas. En el pago único no hay cuota
-  // que cargar, así que un día ahí solo puede venir de un envío manipulado.
-  if (texto("forma_pago") === PAGO_UNICO && texto("dia_cargo")) {
-    return "El día de cargo solo se pide si pagas en cuotas o con financiación.";
   }
 
   // Anexo IV: usos y canales solo con la autorización marcada.

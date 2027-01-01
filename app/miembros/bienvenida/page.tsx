@@ -20,6 +20,12 @@ export default async function BienvenidaPage() {
 
   const state = await memberState(email);
   if (state.revoked) redirect("/miembros/acceso?revoked=1");
+  /*
+   * El contrato va antes que esta pantalla. El guard ya lo manda así, pero esta
+   * página no pasa por el guard, y sin esta línea se podría llegar aquí
+   * escribiendo la dirección y colarse por delante de la firma.
+   */
+  if (state.pendingContracts > 0) redirect("/miembros/contrato");
   // Si ya la completó (o es la coach), no hay nada que hacer aquí.
   if (!state.needsOnboarding) redirect("/miembros");
 

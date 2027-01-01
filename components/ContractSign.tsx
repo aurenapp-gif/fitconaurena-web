@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { encaja, esObligatorio, validateFields, type ContractField, type ContractKind } from "@/lib/contract";
 import CampoFecha from "@/components/CampoFecha";
+import { ENTRADILLA_IMPAGO, TITULO_IMPAGO, clausulasImpago } from "@/lib/impago";
 
 export type ContractItem = {
   assignmentId: string;
@@ -12,6 +13,8 @@ export type ContractItem = {
   kind: ContractKind;
   templateUrl?: string;
   fields: ContractField[];
+  /** Forma de pago pactada al dar el alta. Decide qué adenda de impago se lee. */
+  formaPago?: string | null;
 };
 
 /** Lo que puede valer un campo: texto, casilla o lista de opciones. */
@@ -282,6 +285,9 @@ function ContractCard({
 
   const inputCls = "w-full rounded-xl border border-line bg-page px-4 py-3 text-sm text-ink placeholder:text-ink-subtle outline-none focus:border-brand";
   const title = item.kind === "anexo_salud" ? "Anexo de salud" : item.templateTitle;
+  // Las cláusulas de impago que le tocan según cómo pague. El anexo de salud no
+  // cobra nada, así que no lleva ninguna.
+  const clausulas = item.kind === "anexo_salud" ? [] : clausulasImpago(item.formaPago);
   const subtitle = item.kind === "anexo_salud"
     ? "Rellena tu declaración de salud y consentimiento antes de empezar."
     : "Lee el contrato, rellena tus datos y fírmalo para empezar.";
@@ -303,9 +309,8 @@ function ContractCard({
       <div className="flex flex-col gap-4 mb-6">
         {item.fields.map((f) => {
           // Lo que depende de otra respuesta solo se enseña cuando aplica: el
-          // reconocimiento de pérdida del derecho si ha elegido empezar ya, el
-          // NIF si contrata como empresa, el día de cargo si paga a plazos, los
-          // usos y canales si autoriza su imagen.
+          // NIF si contrata como empresa, y los usos y canales si autoriza el
+          // uso de su imagen.
           if (f.requiredIf && !encaja(f.requiredIf, values)) return null;
           return (
             <FieldRow
@@ -319,6 +324,29 @@ function ContractCard({
           );
         })}
       </div>
+
+      {/*
+        * LA ADENDA DE IMPAGO, ENCIMA DE LA FIRMA.
+        *
+        * No es decoración ni letra pequeña: si estas cláusulas solo salieran en
+        * el PDF generado al final, no obligarían a nada, porque nadie queda
+        * atado por lo que no ha podido leer. Aquí se leen antes de firmar, y el
+        * mismo texto va al documento firmado.
+        */}
+      {clausulas.length > 0 && (
+        <div className="mb-6 rounded-2xl border border-warn/40 bg-warn/5 p-5">
+          <p className="text-sm font-bold text-ink">{TITULO_IMPAGO}</p>
+          <p className="text-xs text-ink-muted mt-1">{ENTRADILLA_IMPAGO}</p>
+          <ol className="mt-4 flex flex-col gap-3 list-decimal pl-4">
+            {clausulas.map((c) => (
+              <li key={c.titulo} className="text-xs text-ink-muted">
+                <strong className="block text-ink font-bold">{c.titulo}</strong>
+                <span className="block mt-0.5 leading-relaxed">{c.texto}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
 
       <div className="border-t border-line pt-6">
         <label className="block text-xs text-ink-muted mb-1.5">Tu nombre completo (para firmar)</label>
@@ -338,7 +366,10 @@ function ContractCard({
 
         <label className="flex items-start gap-3 mb-4 cursor-pointer">
           <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 w-4 h-4 accent-brand" />
-          <span className="text-sm text-ink-muted">He leído y acepto {item.kind === "anexo_salud" ? "el anexo de salud" : "el contrato"}, y firmo de forma electrónica.</span>
+          <span className="text-sm text-ink-muted">
+            He leído y acepto {item.kind === "anexo_salud" ? "el anexo de salud" : "el contrato"}
+            {clausulas.length > 0 ? " y la adenda de impago que aparece arriba" : ""}, y firmo de forma electrónica.
+          </span>
         </label>
 
         {status === "error" && <p role="alert" className="text-sm text-danger mb-3">{msg}</p>}
