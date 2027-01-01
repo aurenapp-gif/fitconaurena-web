@@ -68,6 +68,9 @@ export default async function ContratoPage() {
       kind: tpl.kind,
       templateUrl: url,
       fields: fieldsFor(tpl.kind),
+      // Cómo paga, elegido por la coach al darla de alta. Decide qué adenda de
+      // impago lee antes de firmar; no se le pregunta a ella.
+      formaPago: a.forma_pago ?? null,
     });
   }
 

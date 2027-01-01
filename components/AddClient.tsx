@@ -2,20 +2,27 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FORMAS_PAGO } from "@/lib/contract";
 
 type Tpl = { id: string; title: string };
 
 /**
- * Alta de una clienta nueva. La coach elige aquí mismo qué contrato tendrá que
- * firmar: al entrar por primera vez, la clienta pasa por la bienvenida (nombre,
- * foto y condiciones) y acto seguido por la firma del contrato y del anexo de
- * salud, sin poder usar el resto de la app hasta completarlo.
+ * Alta de una clienta nueva. La coach elige aquí mismo qué contrato firmará y
+ * CÓMO VA A PAGARLO: al entrar por primera vez, lo primero que hace la clienta
+ * es firmar el contrato y el anexo de salud, y hasta que no los firme no pasa
+ * de ahí.
+ *
+ * La forma de pago se elige aquí porque es aquí donde se sabe: el programa ya
+ * está vendido. A la clienta no se le pregunta —se le preguntaba, y era un
+ * sitio donde lo marcado podía no coincidir con lo que se le cobra—. De aquí va
+ * a la casilla del Anexo III de su contrato.
  */
 export default function AddClient({ contracts, hasAnexo }: { contracts: Tpl[]; hasAnexo: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [templateId, setTemplateId] = useState("");
+  const [formaPago, setFormaPago] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
   const [msg, setMsg] = useState("");
   // Dirección a la que se acaba de enviar el acceso. Se muestra tal cual para
@@ -32,7 +39,7 @@ export default function AddClient({ contracts, hasAnexo }: { contracts: Tpl[]; h
       const res = await fetch("/api/miembros/clientas/alta", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, name, templateId: templateId || undefined }),
+        body: JSON.stringify({ email, name, templateId: templateId || undefined, formaPago: formaPago || undefined }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -48,6 +55,7 @@ export default function AddClient({ contracts, hasAnexo }: { contracts: Tpl[]; h
       setEmail("");
       setName("");
       setTemplateId("");
+      setFormaPago("");
       router.refresh();
     } catch {
       setStatus("error");
@@ -77,7 +85,38 @@ export default function AddClient({ contracts, hasAnexo }: { contracts: Tpl[]; h
             <option key={c.id} value={c.id}>{c.title}</option>
           ))}
         </select>
-        <button type="submit" disabled={status === "loading"} className="btn-brand text-sm px-6 py-3 disabled:opacity-60">
+      </div>
+
+      {/* La forma de pago solo tiene sentido si va a firmar un contrato. */}
+      {templateId && (
+        <div className="mt-3">
+          <label className="block text-xs text-ink-muted mb-1.5">¿Cómo va a pagar?</label>
+          <div className="flex flex-col gap-2">
+            {FORMAS_PAGO.map((f) => (
+              <label
+                key={f.value}
+                className={`flex gap-3 items-start rounded-xl border px-4 py-3 cursor-pointer transition-colors ${formaPago === f.value ? "border-brand bg-brand/5" : "border-line bg-page hover:border-brand/40"}`}
+              >
+                <input
+                  type="radio"
+                  name="forma-pago-alta"
+                  value={f.value}
+                  checked={formaPago === f.value}
+                  onChange={() => setFormaPago(f.value)}
+                  className="mt-0.5 accent-brand shrink-0"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold text-ink">{f.label}</span>
+                  <span className="block text-xs text-ink-muted mt-0.5">{f.detalle}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex gap-3 flex-wrap mt-3">
+        <button type="submit" disabled={status === "loading" || (!!templateId && !formaPago)} className="btn-brand text-sm px-6 py-3 disabled:opacity-60 disabled:cursor-not-allowed">
           {status === "loading" ? "Dando de alta…" : "Dar de alta + enviar acceso"}
         </button>
       </div>
@@ -96,7 +135,7 @@ export default function AddClient({ contracts, hasAnexo }: { contracts: Tpl[]; h
         </div>
       )}
       <p className="text-xs text-ink-subtle mt-2">
-        Recibe un email de bienvenida con su enlace de acceso. Si eliges contrato, al entrar por primera vez tendrá que poner su nombre y foto, aceptar las condiciones y firmar el contrato
+        Recibe un email de bienvenida con su enlace de acceso. Si eliges contrato, lo primero que hará al entrar será firmarlo
         {hasAnexo ? " junto con el anexo de salud" : ""} antes de poder usar la app.
       </p>
       {contracts.length === 0 && (

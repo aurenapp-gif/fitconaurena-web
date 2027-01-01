@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySession, isAdmin } from "@/lib/members";
 import { sbSelect, sbInsertIgnore, sbDelete } from "@/lib/supabase";
 import { sendPushToEmails } from "@/lib/push";
-import type { ContractTemplate } from "@/lib/contract";
+import { esFormaPago, type ContractTemplate } from "@/lib/contract";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -17,12 +17,16 @@ export async function POST(req: NextRequest) {
   const me = verifySession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!me || !isAdmin(me)) return NextResponse.json({ error: "No autorizado." }, { status: 403 });
 
-  let body: { memberEmail?: string; templateId?: string };
+  let body: { memberEmail?: string; templateId?: string; formaPago?: unknown };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Datos inválidos." }, { status: 400 }); }
 
   const memberEmail = (body.memberEmail ?? "").trim().toLowerCase();
   const templateId = (body.templateId ?? "").trim();
   if (!memberEmail || !templateId) return NextResponse.json({ error: "Faltan datos." }, { status: 400 });
+  // La forma de pago se elige aquí, no se le pregunta a la clienta: va marcada
+  // en el Anexo III del contrato que va a firmar. Sin ella el PDF sale con esa
+  // casilla en blanco y el bloqueo de la firma no lo deja pasar.
+  const formaPago = esFormaPago(body.formaPago) ? String(body.formaPago) : "";
 
   try {
     const tplRows = await sbSelect<ContractTemplate>(
@@ -32,6 +36,11 @@ export async function POST(req: NextRequest) {
     const tpl = tplRows[0];
     if (!tpl || !tpl.active) return NextResponse.json({ error: "Plantilla no válida." }, { status: 404 });
 
+    // El anexo de salud no cobra nada, así que solo el contrato lleva pago.
+    if (tpl.kind === "contrato" && !formaPago) {
+      return NextResponse.json({ error: "Elige también cómo va a pagar: va marcado en el contrato." }, { status: 400 });
+    }
+
     // 1) La plantilla que ha elegido la coach.
     await sbInsertIgnore("contract_assignments", {
       member_email: memberEmail,
@@ -39,6 +48,7 @@ export async function POST(req: NextRequest) {
       status: "pendiente",
       assigned_by: me,
       assigned_at: new Date().toISOString(),
+      ...(formaPago ? { forma_pago: formaPago } : {}),
     });
 
     // 2) Anexo de salud (si existe uno activo y aún no lo tiene asignado).

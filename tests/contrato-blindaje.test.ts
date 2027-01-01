@@ -28,12 +28,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CONDICION_CONSUMIDOR, CONDICION_PROFESIONAL,
-  DIA_CARGO_MAX, EDAD_MINIMA,
+  EDAD_MINIMA,
   GRUPOS_CASILLAS,
   IMAGEN_NO, IMAGEN_SI,
   OPCION_DIFERIDO, OPCION_INMEDIATO,
-  PAGO_CUOTAS, PAGO_UNICO,
-  fieldsFor, pegasDeFirma, revisaCodigoPostal, revisaDiaCargo, revisaDocumento,
+  PAGO_CUOTAS, PAGO_FINANCIACION, PAGO_UNICO,
+  FORMAS_PAGO, esFormaPago, fieldsFor, pegasDeFirma, revisaCodigoPostal, revisaDocumento,
   revisaMayoriaDeEdad, revisaRelleno, revisaTelefono, validateFields,
 } from "../lib/contract";
 
@@ -51,9 +51,7 @@ const bueno = (extra: Record<string, unknown> = {}) => ({
   telefono: "600123456",
   fecha_nacimiento: "1990-05-01",
   condicion_cliente: CONDICION_CONSUMIDOR,
-  inicio_servicio: OPCION_INMEDIATO,
   reconoce_perdida: true,
-  forma_pago: PAGO_UNICO,
   derechos_imagen: IMAGEN_NO,
   ...extra,
 });
@@ -63,34 +61,59 @@ test("un contrato relleno del todo pasa", () => {
 });
 
 // ───────────────────────────── la forma de pago ─────────────────────────────
+//
+// YA NO SE LE PREGUNTA A ELLA. La elige la coach al dar el alta, que es cuando
+// se sabe: el programa ya está vendido. Lo que se comprueba aquí es que no
+// pueda entrar por la puerta de atrás.
 
-test("SIN FORMA DE PAGO NO SE FIRMA", () => {
-  // Es el agujero que tenían los 42: contrato firmado que no dice cómo se paga.
-  const v = bueno();
-  delete (v as Record<string, unknown>).forma_pago;
-  assert.match(String(validateFields("contrato", v)), /Falta elegir/);
+test("la clienta ya no elige cómo paga: no se lo preguntamos", () => {
+  const claves = fieldsFor("contrato").map((f) => f.key);
+  assert.ok(!claves.includes("forma_pago"), "la forma de pago la pone la coach, no ella");
+  assert.ok(!claves.includes("dia_cargo"), "el día de cargo sale del día del alta");
+  assert.ok(!claves.includes("inicio_servicio"), "el programa empieza hoy: no hay nada que elegir");
 });
 
-test("pagando a plazos hay que decir qué día se cobra", () => {
-  const sinDia = validateFields("contrato", bueno({ forma_pago: PAGO_CUOTAS }));
-  assert.match(String(sinDia), /día de cargo|Falta rellenar/i);
-  assert.equal(validateFields("contrato", bueno({ forma_pago: PAGO_CUOTAS, dia_cargo: "5" })), null);
+test("LO QUE NO VIENE DE ELLA, NO SE ACEPTA DE ELLA", () => {
+  // Si llega en el envío, no viene de la pantalla. Un dato de pago de origen
+  // desconocido dentro de un contrato firmado es peor que un hueco, porque
+  // parece pactado.
+  for (const k of ["forma_pago", "dia_cargo", "inicio_servicio"]) {
+    assert.match(
+      String(validateFields("contrato", bueno({ [k]: "lo que sea" }))),
+      /no se rellena aquí/,
+      `${k} no debería aceptarse desde el navegador`,
+    );
+  }
 });
 
-test("el día de cargo no puede ser el 29, el 30 ni el 31", () => {
-  // Febrero no los tiene: una cuota «el 31» es una cuota sin fecha cierta.
-  assert.equal(revisaDiaCargo("28"), null);
-  assert.match(String(revisaDiaCargo("31")), new RegExp(`1 al ${DIA_CARGO_MAX}`));
-  assert.match(String(revisaDiaCargo("0")), /1 al/);
-  assert.match(String(revisaDiaCargo("5,5")), /1 al/);
+test("las tres formas de pago son las del contrato, y solo esas", () => {
+  assert.deepEqual(FORMAS_PAGO.map((f) => f.value), [PAGO_UNICO, PAGO_FINANCIACION, PAGO_CUOTAS]);
+  assert.ok(esFormaPago(PAGO_CUOTAS));
+  assert.ok(!esFormaPago("bizum"));
+  assert.ok(!esFormaPago(""));
+  assert.ok(!esFormaPago(undefined));
+  // Cada una dice qué casilla del Anexo III marca, que es lo que mira la coach.
+  FORMAS_PAGO.forEach((f) => assert.match(f.detalle, /Marca «/));
 });
 
-test("en el pago único no se cuela un día de cargo", () => {
-  // Solo puede venir de un envío manipulado: en pago único no hay cuota.
-  assert.match(
-    String(validateFields("contrato", bueno({ forma_pago: PAGO_UNICO, dia_cargo: "5" }))),
-    /solo se pide si pagas en cuotas/
-  );
+test("dar de alta con contrato obliga a decir cómo paga", () => {
+  const alta = leer("app/api/miembros/clientas/alta/route.ts");
+  assert.match(alta, /esFormaPago\(body\.formaPago\)/);
+  assert.match(alta, /templateId && !formaPago/);
+  // Y la forma de pago va SOLO en el contrato: el anexo de salud no cobra nada.
+  assert.match(alta, /await assign\(templateId, formaPago\)/);
+
+  const asignar = leer("app/api/miembros/contrato/asignar/route.ts");
+  assert.match(asignar, /tpl\.kind === "contrato" && !formaPago/);
+});
+
+test("al firmar, el pago sale de la asignación y el día, del día del alta", () => {
+  const ruta = leer("app/api/miembros/contrato/firmar/route.ts");
+  assert.match(ruta, /assignment\.forma_pago/, "la forma de pago la puso la coach");
+  assert.match(ruta, /assignment\.assigned_at/, "el día de cargo es el día del alta");
+  assert.match(ruta, /formaPago === PAGO_CUOTAS/, "con Sequra las fechas las pone Sequra");
+  // Lo que manda el navegador se valida aparte y no pisa nada de esto.
+  assert.match(ruta, /const enviados = /);
 });
 
 // ─────────────────────── consumidora o profesional ───────────────────────
@@ -270,37 +293,46 @@ test("a una plantilla antigua no se le exige lo que no tiene", () => {
 
 // ─────────────────── el Anexo II-A, que no tenía pruebas ───────────────────
 
-test("sin elegir cuándo empieza, no se firma", () => {
+test("SIN PEDIR EXPRESAMENTE EMPEZAR HOY, NO SE FIRMA", () => {
+  // Es lo único que impide que pida el 100 % dentro de sus catorce días con el
+  // servicio ya dado. Les pasa a 6 de las 42 que firmaron antes de que esto
+  // existiera.
   const v = bueno();
-  delete (v as Record<string, unknown>).inicio_servicio;
   delete (v as Record<string, unknown>).reconoce_perdida;
-  assert.match(String(validateFields("contrato", v)), /Falta elegir/);
+  assert.match(String(validateFields("contrato", v)), /Falta aceptar/);
+  assert.match(String(validateFields("contrato", bueno({ reconoce_perdida: false }))), /Falta aceptar/);
 });
 
-test("empezar ya exige reconocer que pierde el derecho", () => {
-  // Sin ese reconocimiento, conserva los catorce días enteros y el derecho a
-  // que se le devuelva el 100 % con el servicio ya dado.
-  assert.match(
-    String(validateFields("contrato", bueno({ reconoce_perdida: false }))),
-    /Falta aceptar/
-  );
+test("ya no elige cuándo empieza: lo confirma, y es una sola casilla", () => {
+  const inicio = fieldsFor("contrato").filter((f) => f.key === "reconoce_perdida");
+  assert.equal(inicio.length, 1);
+  assert.equal(inicio[0].type, "checkbox");
+  assert.equal(inicio[0].required, true);
+  // El texto tiene que decir las dos cosas: que lo PIDE y que RECONOCE.
+  assert.match(inicio[0].label, /SOLICITO EXPRESAMENTE/);
+  assert.match(inicio[0].label, /PIERDO MI DERECHO/);
+  assert.match(inicio[0].label, /HOY/);
 });
 
-test("y prefiriendo esperar no se le hace reconocer nada", () => {
-  assert.equal(
-    validateFields("contrato", bueno({ inicio_servicio: OPCION_DIFERIDO, reconoce_perdida: false })),
-    null
-  );
-  assert.match(
-    String(validateFields("contrato", bueno({ inicio_servicio: OPCION_DIFERIDO, reconoce_perdida: true }))),
-    /solo se aplica si eliges empezar ya/
-  );
+test("el contrato se firma ANTES que la pantalla de bienvenida", () => {
+  /*
+   * El programa arranca el mismo día del alta. Cada pantalla que se cruza por
+   * delante de la firma es una oportunidad de abandonar con el servicio
+   * empezado y sin contrato.
+   */
+  const guard = leer("lib/guard.ts");
+  const iContrato = guard.indexOf('redirect("/miembros/contrato")');
+  const iBienvenida = guard.indexOf('redirect("/miembros/bienvenida")');
+  assert.ok(iContrato > 0 && iBienvenida > 0);
+  assert.ok(iContrato < iBienvenida, "el contrato va primero");
+  // Y la bienvenida cierra su propia puerta: no se cuela escribiendo la URL.
+  assert.match(leer("app/miembros/bienvenida/page.tsx"), /pendingContracts > 0\) redirect\("\/miembros\/contrato"\)/);
 });
 
 test("el anexo de salud no pregunta por el pago ni por la imagen", () => {
   // Son documentos distintos: mezclarlos confundiría sobre qué está firmando.
   const claves = fieldsFor("anexo_salud").map((f) => f.key);
-  for (const k of ["forma_pago", "derechos_imagen", "condicion_cliente", "inicio_servicio"]) {
+  for (const k of ["derechos_imagen", "condicion_cliente", "reconoce_perdida"]) {
     assert.ok(!claves.includes(k), `el anexo de salud no debería preguntar ${k}`);
   }
 });
@@ -319,7 +351,7 @@ test("la pantalla valida con la MISMA función que el servidor", () => {
   assert.doesNotMatch(pantalla, /Validación básica en cliente/);
 
   const servidor = leer("app/api/miembros/contrato/firmar/route.ts");
-  assert.match(servidor, /validateFields\(tpl\.kind, values\)/);
+  assert.match(servidor, /validateFields\(tpl\.kind, enviados\)/);
 });
 
 test("el contrato con huecos NO se guarda: ni firma, ni PDF, ni fila", () => {

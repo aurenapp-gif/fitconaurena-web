@@ -4,7 +4,7 @@ import { isValidEmail, normalizeEmail } from "@/lib/email";
 import { sendWelcomeEmail } from "@/lib/mailer";
 import { sbUpsert, sbSelect, sbInsertIgnore } from "@/lib/supabase";
 import { nuevoVencimiento } from "@/lib/profile";
-import type { ContractTemplate } from "@/lib/contract";
+import { esFormaPago, type ContractTemplate } from "@/lib/contract";
 import { siteOrigin } from "@/lib/routeUtils";
 
 export const runtime = "nodejs";
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const me = verifySession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!me || !isAdmin(me)) return NextResponse.json({ error: "No autorizado." }, { status: 403 });
 
-  let body: { email?: unknown; name?: unknown; templateId?: unknown };
+  let body: { email?: unknown; name?: unknown; templateId?: unknown; formaPago?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -27,6 +27,16 @@ export async function POST(req: NextRequest) {
   const email = typeof body.email === "string" ? normalizeEmail(body.email) : "";
   const name = typeof body.name === "string" ? body.name.trim().slice(0, 60) : "";
   const templateId = typeof body.templateId === "string" ? body.templateId.trim() : "";
+  /*
+   * LA FORMA DE PAGO SE ELIGE AQUÍ, al elegir el contrato, porque es aquí donde
+   * se sabe: el programa ya está vendido. A la clienta no se le pregunta.
+   * Sin esto el contrato sale con la casilla del Anexo III en blanco y no se
+   * puede firmar, que es justo lo que pasó con los 42 primeros.
+   */
+  const formaPago = esFormaPago(body.formaPago) ? String(body.formaPago) : "";
+  if (templateId && !formaPago) {
+    return NextResponse.json({ error: "Elige también cómo va a pagar: va marcado en el contrato." }, { status: 400 });
+  }
   if (!isValidEmail(email)) return NextResponse.json({ error: "Email no válido." }, { status: 400 });
 
   const apiKey = process.env.MAILERLITE_API_KEY;
@@ -95,10 +105,12 @@ export async function POST(req: NextRequest) {
       // on_conflict con las columnas del índice: si ya tenía ese contrato
       // asignado (por ejemplo al repetir el alta) no da error, simplemente no
       // hace nada.
-      const assign = (id: string) => sbInsertIgnore("contract_assignments", {
+      // La forma de pago va solo en el contrato: el anexo de salud no cobra nada.
+      const assign = (id: string, pago?: string) => sbInsertIgnore("contract_assignments", {
         member_email: email, template_id: id, status: "pendiente", assigned_by: me, assigned_at: now,
+        ...(pago ? { forma_pago: pago } : {}),
       }, "member_email,template_id");
-      await assign(templateId);
+      await assign(templateId, formaPago);
       const anexo = (await sbSelect<ContractTemplate>(
         "contract_templates",
         "select=id&kind=eq.anexo_salud&active=is.true&order=created_at.desc&limit=1"

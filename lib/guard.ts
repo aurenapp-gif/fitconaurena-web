@@ -37,11 +37,22 @@ export async function requireMember(opts?: { skipContractGate?: boolean }): Prom
   if (state.revoked) redirect("/miembros/acceso?revoked=1");
   // Eligió esperar los catorce días: todavía no hay servicio que prestar.
   if (enEspera(state.accessFrom)) redirect(`/miembros/espera?hasta=${state.accessFrom}`);
-  if (state.needsOnboarding) redirect("/miembros/bienvenida");
-  // Si tiene contratos pendientes, la mandamos a firmarlos antes de nada. El
-  // opt-out (skipContractGate) es para la propia página de firma, que no puede
-  // redirigirse a sí misma.
+  /*
+   * EL CONTRATO VA PRIMERO, ANTES QUE NADA.
+   *
+   * Antes iba detrás de la bienvenida: nombre, foto y condiciones, y solo
+   * después el contrato. Ahora es al revés, y no es un capricho de orden. El
+   * programa arranca el mismo día del alta —acceso a la plataforma y grupo con
+   * el equipo—, así que cuanto antes esté firmada la petición expresa de
+   * empezar, antes está cubierto lo que ya se le está dando. Cada pantalla que
+   * se cruza por delante es una oportunidad de abandonar con el servicio
+   * empezado y sin contrato.
+   *
+   * El opt-out (skipContractGate) es para la propia página de firma, que no
+   * puede redirigirse a sí misma.
+   */
   if (!opts?.skipContractGate && state.pendingContracts > 0) redirect("/miembros/contrato");
+  if (state.needsOnboarding) redirect("/miembros/bienvenida");
   return email;
 }
 

@@ -7,7 +7,7 @@ import {
   DIAS_DESISTIMIENTO,
   OPCION_DIFERIDO,
   OPCION_INMEDIATO,
-  PAGO_UNICO,
+  PAGO_CUOTAS,
   fieldsFor,
   validateFields,
   type ContractTemplate,
@@ -88,8 +88,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Validar campos según el tipo (contrato / anexo_salud).
-  const values = (body.fieldValues && typeof body.fieldValues === "object") ? body.fieldValues : {};
-  const err = validateFields(tpl.kind, values);
+  const enviados = (body.fieldValues && typeof body.fieldValues === "object") ? body.fieldValues : {};
+  const err = validateFields(tpl.kind, enviados);
   if (err) return NextResponse.json({ error: err }, { status: 400 });
 
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "—";
@@ -103,11 +103,43 @@ export async function POST(req: NextRequest) {
   // que se haya pedido, y entonces se le debe el 100 % del importe. Ante la
   // duda, esperar cuesta catorce días; equivocarse cuesta el contrato entero.
   const esContrato = tpl.kind !== "anexo_salud";
-  const eleccion = esContrato ? String(values.inicio_servicio ?? "") : "";
-  const inmediato = eleccion === OPCION_INMEDIATO && values.reconoce_perdida === true;
+  const inmediato = esContrato && enviados.reconoce_perdida === true;
   const serviceStart = new Date(signedAt);
   if (esContrato && !inmediato) serviceStart.setDate(serviceStart.getDate() + DIAS_DESISTIMIENTO);
   const soloDia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(d);
+
+  /*
+   * LO QUE NO RELLENA ELLA, Y AQUÍ SE LE AÑADE.
+   *
+   * La clienta firma lo que es suyo: quién es, en qué condición contrata, la
+   * petición expresa de empezar hoy y qué autoriza de su imagen. El resto ya
+   * estaba pactado antes de que ella abriera el contrato:
+   *
+   *  - la FORMA DE PAGO la eligió la coach al darla de alta, a la vez que el
+   *    contrato. Si no eligió ninguna, el documento saldrá sin la casilla
+   *    marcada y el bloqueo de más abajo impedirá que se firme.
+   *  - el DÍA DE CARGO es el día del mes en que se le dio de alta, que es
+   *    cuando arranca el primer pago. Solo se escribe si cobramos nosotros: con
+   *    Sequra las fechas las pone Sequra.
+   *  - el INICIO es hoy, siempre. No hay nada que elegir; lo que hay es una
+   *    petición expresa que ella confirma, y es lo que marca la casilla.
+   *
+   * Van todos a `field_values`, así que el contrato firmado y el certificado
+   * dicen lo mismo y ninguno depende de lo que llegue del navegador.
+   */
+  const diaDelAlta = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", day: "numeric" })
+      .format(new Date(assignment.assigned_at)),
+  );
+  const formaPago = esContrato ? (assignment.forma_pago ?? "") : "";
+  const values = esContrato
+    ? {
+        ...enviados,
+        inicio_servicio: inmediato ? OPCION_INMEDIATO : OPCION_DIFERIDO,
+        forma_pago: formaPago,
+        ...(formaPago === PAGO_CUOTAS && diaDelAlta ? { dia_cargo: String(diaDelAlta) } : {}),
+      }
+    : enviados;
 
   /*
    * EL DOCUMENTO TERMINADO SE REVISA ANTES DE DARLO POR BUENO.
@@ -194,10 +226,8 @@ export async function POST(req: NextRequest) {
         nif_empresa: typeof values.nif_empresa === "string" ? values.nif_empresa.slice(0, 40) : null,
         service_start: soloDia(serviceStart),
         // Lo que se pactó sobre el dinero. Antes no se guardaba en ningún sitio.
-        forma_pago: typeof values.forma_pago === "string" ? values.forma_pago : null,
-        dia_cargo: values.forma_pago !== PAGO_UNICO && typeof values.dia_cargo === "string"
-          ? Number(values.dia_cargo) || null
-          : null,
+        forma_pago: formaPago || null,
+        dia_cargo: formaPago === PAGO_CUOTAS ? diaDelAlta || null : null,
         derechos_imagen: typeof values.derechos_imagen === "string" ? values.derechos_imagen : null,
         usos_imagen: Array.isArray(values.usos_imagen) ? values.usos_imagen.map(String) : null,
         canales_imagen: Array.isArray(values.canales_imagen) ? values.canales_imagen.map(String) : null,

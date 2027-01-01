@@ -69,6 +69,7 @@ esperadas_columnas(tabla, columna) as (values
   ('contract_signatures','nif_empresa'),
   ('contract_signatures','reconoce_perdida'),
   ('contract_signatures','relleno_en_sitio'),
+  ('contract_assignments','forma_pago'),
   ('contract_signatures','revision_fallos'),
   ('contract_signatures','service_start'),
   ('contract_signatures','template_id'),

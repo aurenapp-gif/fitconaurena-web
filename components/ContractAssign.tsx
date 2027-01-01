@@ -2,19 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import type { ContractTemplate } from "@/lib/contract";
+import { FORMAS_PAGO, type ContractTemplate } from "@/lib/contract";
 
 type Props = {
   memberEmail: string;
   templates: ContractTemplate[];   // solo activas
-  assignments: { id: string; template_id: string; status: "pendiente" | "firmado" }[];
+  assignments: { id: string; template_id: string; status: "pendiente" | "firmado"; forma_pago: string | null }[];
   exempt: boolean;                 // clienta anterior a la firma obligatoria
 };
 
 /**
  * Panel para la coach dentro de la ficha de una clienta: elige qué contrato le
- * asigna. El anexo de salud (si hay uno activo) se asigna automáticamente al
- * asignar cualquier contrato, no hace falta seleccionarlo.
+ * asigna y CÓMO VA A PAGARLO. El anexo de salud (si hay uno activo) se asigna
+ * automáticamente al asignar cualquier contrato, no hace falta seleccionarlo.
+ *
+ * La forma de pago se elige aquí y no se le pregunta a la clienta: para cuando
+ * ella abre el contrato ya está vendido y pactado. De aquí va a la casilla del
+ * Anexo III de su contrato; sin ella, el PDF sale con esa casilla en blanco y
+ * la firma se bloquea.
  *
  * Si la clienta está EXENTA (ya estaba dentro antes de implantar la firma
  * obligatoria) puede seguir usando la app sin firmar nada. La coach puede
@@ -31,17 +36,19 @@ export default function ContractAssign({ memberEmail, templates, assignments, ex
   const anexoAssignment = anexo ? assignments.find((a) => a.template_id === anexo.id) : undefined;
 
   const [selected, setSelected] = useState<string>(contratoAsignado?.id ?? "");
+  const [formaPago, setFormaPago] = useState<string>(contratoAssignment?.forma_pago ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
   async function assign() {
     if (!selected) { setErr("Elige un contrato."); return; }
+    if (!formaPago) { setErr("Elige también cómo va a pagar: va marcado en el contrato."); return; }
     setBusy(true); setErr("");
     try {
       const res = await fetch("/api/miembros/contrato/asignar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ memberEmail, templateId: selected }),
+        body: JSON.stringify({ memberEmail, templateId: selected, formaPago }),
       });
       if (!res.ok) { const d = await res.json().catch(() => ({})); setErr(d.error ?? "No se pudo asignar."); return; }
       router.refresh();
@@ -129,10 +136,40 @@ export default function ContractAssign({ memberEmail, templates, assignments, ex
               <option key={c.id} value={c.id}>{c.title}</option>
             ))}
           </select>
+        </div>
+
+        {selected && (
+          <div className="mt-3">
+            <label className="block text-xs text-ink-muted mb-1.5">¿Cómo va a pagar?</label>
+            <div className="flex flex-col gap-2">
+              {FORMAS_PAGO.map((f) => (
+                <label
+                  key={f.value}
+                  className={`flex gap-3 items-start rounded-xl border px-4 py-3 cursor-pointer transition-colors ${formaPago === f.value ? "border-brand bg-brand/5" : "border-line bg-page hover:border-brand/40"}`}
+                >
+                  <input
+                    type="radio"
+                    name="forma-pago-asignar"
+                    value={f.value}
+                    checked={formaPago === f.value}
+                    onChange={() => setFormaPago(f.value)}
+                    className="mt-0.5 accent-brand shrink-0"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-ink">{f.label}</span>
+                    <span className="block text-xs text-ink-muted mt-0.5">{f.detalle}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-3">
           <button
             type="button"
             onClick={assign}
-            disabled={busy || !selected || selected === contratoAsignado?.id}
+            disabled={busy || !selected || !formaPago || (selected === contratoAsignado?.id && formaPago === (contratoAssignment?.forma_pago ?? ""))}
             className="btn-brand text-sm px-6 py-3 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {busy ? "Asignando…" : contratoAsignado ? "Cambiar" : "Asignar"}
