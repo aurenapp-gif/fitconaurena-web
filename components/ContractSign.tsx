@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { esObligatorio, type ContractField, type ContractKind } from "@/lib/contract";
+import { encaja, esObligatorio, validateFields, type ContractField, type ContractKind } from "@/lib/contract";
 import CampoFecha from "@/components/CampoFecha";
 
 export type ContractItem = {
@@ -13,6 +13,9 @@ export type ContractItem = {
   templateUrl?: string;
   fields: ContractField[];
 };
+
+/** Lo que puede valer un campo: texto, casilla o lista de opciones. */
+type Valor = string | boolean | string[];
 
 type Props = {
   items: ContractItem[];      // asignaciones PENDIENTES
@@ -86,9 +89,11 @@ function ContractCard({
 }) {
   // Estado del formulario: strings para inputs, booleans para checkboxes.
   const initial = useMemo(() => {
-    const v: Record<string, string | boolean> = {};
+    const v: Record<string, Valor> = {};
     for (const f of item.fields) {
       if (f.type === "checkbox") v[f.key] = false;
+      // Las listas de opciones arrancan vacías, igual que los radios.
+      else if (f.type === "multi") v[f.key] = [];
       // Los radios arrancan VACÍOS: nada preseleccionado.
       else if (f.type === "radio") v[f.key] = "";
       else if (f.key === "nombre_completo" && defaultName) v[f.key] = defaultName;
@@ -98,7 +103,7 @@ function ContractCard({
     return v;
   }, [item.fields, defaultName, defaultValues]);
 
-  const [values, setValues] = useState<Record<string, string | boolean>>(initial);
+  const [values, setValues] = useState<Record<string, Valor>>(initial);
   const [name, setName] = useState(defaultName ?? "");
   const [accepted, setAccepted] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
@@ -214,17 +219,25 @@ function ContractCard({
     c.getContext("2d")?.clearRect(0, 0, c.width, c.height);
   }
 
-  function setField(key: string, val: string | boolean) {
+  function setField(key: string, val: Valor) {
     setValues((prev) => {
       const next = { ...prev, [key]: val };
-      // Si cambia de «empezar ya» a «prefiero esperar», el reconocimiento de
-      // pérdida del derecho deja de tener sentido y se desmarca. Si se quedara
-      // marcado, se enviaría un consentimiento contradictorio que el servidor
-      // rechaza, y la clienta no entendería por qué.
+      /*
+       * LO QUE DEJA DE APLICAR SE BORRA.
+       *
+       * Si pasa de «empezar ya» a «prefiero esperar», el reconocimiento de
+       * pérdida del derecho ya no pinta nada y se desmarca. Igual con el NIF si
+       * deja de contratar como empresa, con el día de cargo si pasa a pago
+       * único, y con los usos y canales de imagen si deja de autorizarla.
+       *
+       * No es cosmético: el servidor rechaza las combinaciones imposibles, y
+       * dejarlas puestas le daría a la clienta un error que no entiende por un
+       * dato que ya no ve en pantalla.
+       */
       for (const f of item.fields) {
-        if (f.requiredIf && f.requiredIf.key === key && String(val) !== f.requiredIf.value) {
-          next[f.key] = false;
-        }
+        if (!f.requiredIf || f.requiredIf.key !== key) continue;
+        if (encaja(f.requiredIf, next)) continue;
+        next[f.key] = f.type === "multi" ? [] : f.type === "checkbox" ? false : "";
       }
       return next;
     });
@@ -235,30 +248,17 @@ function ContractCard({
     if (name.trim().length < 3) { setStatus("error"); setMsg("Escribe tu nombre completo al firmar."); return; }
     if (!hasInk()) { setStatus("error"); setMsg("Dibuja tu firma en el recuadro."); return; }
     if (!accepted) { setStatus("error"); setMsg("Marca la casilla para aceptar y firmar."); return; }
-    // Validación básica en cliente (el backend re-valida).
-    for (const f of item.fields) {
-      if (f.key === "detalle_afirmativas") continue;
-      if (!esObligatorio(f, values)) continue;
-      const v = values[f.key];
-      if (f.type === "radio") {
-        const permitidos = (f.options ?? []).map((o) => o.value);
-        if (typeof v !== "string" || !permitidos.includes(v)) {
-          setStatus("error"); setMsg("Elige cuándo quieres que empiece el servicio."); return;
-        }
-      } else if (f.type === "checkbox") {
-        if (v !== true) { setStatus("error"); setMsg(`Falta aceptar: “${f.label}”.`); return; }
-      } else if (f.type === "yesno") {
-        if (v !== "si" && v !== "no") { setStatus("error"); setMsg(`Responde SÍ o NO: “${f.label}”.`); return; }
-      } else {
-        if (typeof v !== "string" || v.trim().length < 2) { setStatus("error"); setMsg(`Falta rellenar: “${f.label}”.`); return; }
-      }
-    }
-    // "Detalle" obligatorio si algún SÍ.
-    const anyYes = item.fields.some((f) => f.type === "yesno" && values[f.key] === "si");
-    if (anyYes) {
-      const det = values["detalle_afirmativas"];
-      if (typeof det !== "string" || det.trim().length < 3) { setStatus("error"); setMsg("Detalla las respuestas marcadas como SÍ."); return; }
-    }
+    /*
+     * LA MISMA VALIDACIÓN QUE EL SERVIDOR, NO UNA PARECIDA.
+     *
+     * Antes aquí había una copia a mano de las reglas, y una copia se queda
+     * vieja: al añadir la forma de pago, la condición de consumidora y los
+     * derechos de imagen, la pantalla habría dejado pasar lo que el servidor
+     * rechaza, y la clienta se habría comido un error en el último clic sin
+     * saber qué campo le faltaba.
+     */
+    const fallo = validateFields(item.kind, values as Record<string, unknown>);
+    if (fallo) { setStatus("error"); setMsg(fallo); return; }
 
     const dataUrl = canvasRef.current!.toDataURL("image/png");
     setStatus("loading"); setMsg("");
@@ -302,9 +302,11 @@ function ContractCard({
 
       <div className="flex flex-col gap-4 mb-6">
         {item.fields.map((f) => {
-          // El reconocimiento de pérdida del derecho solo se enseña si ha
-          // elegido empezar ya: es la condición que le da sentido.
-          if (f.requiredIf && String(values[f.requiredIf.key] ?? "") !== f.requiredIf.value) return null;
+          // Lo que depende de otra respuesta solo se enseña cuando aplica: el
+          // reconocimiento de pérdida del derecho si ha elegido empezar ya, el
+          // NIF si contrata como empresa, el día de cargo si paga a plazos, los
+          // usos y canales si autoriza su imagen.
+          if (f.requiredIf && !encaja(f.requiredIf, values)) return null;
           return (
             <FieldRow
               key={f.key}
@@ -353,8 +355,8 @@ function FieldRow({
   field, value, onChange, inputCls, obligatorio,
 }: {
   field: ContractField;
-  value: string | boolean | undefined;
-  onChange: (v: string | boolean) => void;
+  value: Valor | undefined;
+  onChange: (v: Valor) => void;
   inputCls: string;
   obligatorio?: boolean;
 }) {
@@ -396,6 +398,34 @@ function FieldRow({
               </label>
             );
           })}
+        </div>
+      </fieldset>
+    );
+  }
+
+  // Varias opciones a la vez: qué usos de su imagen autoriza y en qué canales.
+  // Nada viene marcado, y se puede desmarcar: autorizar es un acto suyo.
+  if (field.type === "multi") {
+    const puestos = Array.isArray(value) ? value : [];
+    const alternar = (v: string) =>
+      onChange(puestos.includes(v) ? puestos.filter((x) => x !== v) : [...puestos, v]);
+    return (
+      <fieldset className="rounded-xl border border-line bg-page p-4">
+        <legend className="px-2 text-xs text-ink-muted">
+          {field.label}{marcaObligatorio && <span className="text-brand"> *</span>}
+        </legend>
+        <div className="flex flex-col gap-2.5 mt-1">
+          {(field.options ?? []).map((o) => (
+            <label key={o.value} className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={puestos.includes(o.value)}
+                onChange={() => alternar(o.value)}
+                className="mt-0.5 w-4 h-4 accent-brand shrink-0"
+              />
+              <span className="text-sm text-ink">{o.label}</span>
+            </label>
+          ))}
         </div>
       </fieldset>
     );
@@ -477,7 +507,7 @@ function FieldRow({
         type={type}
         value={typeof value === "string" ? value : ""}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={field.hint ?? ""}
+        placeholder={field.placeholder ?? field.hint ?? ""}
         className={inputCls}
       />
     </div>

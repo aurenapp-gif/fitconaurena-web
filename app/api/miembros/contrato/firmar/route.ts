@@ -7,6 +7,7 @@ import {
   DIAS_DESISTIMIENTO,
   OPCION_DIFERIDO,
   OPCION_INMEDIATO,
+  PAGO_UNICO,
   fieldsFor,
   validateFields,
   type ContractTemplate,
@@ -108,9 +109,26 @@ export async function POST(req: NextRequest) {
   if (esContrato && !inmediato) serviceStart.setDate(serviceStart.getDate() + DIAS_DESISTIMIENTO);
   const soloDia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(d);
 
+  /*
+   * EL DOCUMENTO TERMINADO SE REVISA ANTES DE DARLO POR BUENO.
+   *
+   * Hasta ahora no lo revisaba nadie: si el PDF traía una casilla que la app no
+   * sabía rellenar, el contrato se firmaba igual y salía con ese hueco en
+   * blanco. Así se firmaron 42 contratos sin forma de pago marcada, cada uno
+   * con su hora y su IP, y nadie se enteró hasta que se fue a mirar.
+   *
+   * Ojo con lo que significa un fallo aquí: la clienta ya ha rellenado todo lo
+   * que se le pide (de eso se encarga `validateFields`), así que un hueco a
+   * estas alturas es cosa nuestra —la plantilla y la app no encajan—. Por eso
+   * no se le echa la culpa a ella en el mensaje, y por eso se avisa a la coach.
+   */
+  let fallosRelleno: string[] = [];
+  let rellenoEnSitio = true;
+
   try {
     const template = await sbDownload(CONTRACT_BUCKET, tpl.file_path);
     const signedPdf = await buildSignedContractPdf({
+      alRevisar: (fallos, enSitio) => { fallosRelleno = fallos; rellenoEnSitio = enSitio; },
       template,
       signaturePng: new Uint8Array(sigBytes),
       signerName,
@@ -125,6 +143,31 @@ export async function POST(req: NextRequest) {
       fieldValues: values,
       serviceStart,
     });
+    /*
+     * SI EL DOCUMENTO HA SALIDO CON HUECOS, NO SE FIRMA.
+     *
+     * Un contrato a medio rellenar firmado es peor que no tener contrato: pone
+     * fecha, hora, IP y firma a un documento que luego no sostiene lo que tiene
+     * que sostener, y da la sensación de estar cubierto sin estarlo.
+     *
+     * Aquí no se guarda nada: ni la firma, ni el PDF, ni la fila. La asignación
+     * sigue pendiente y se puede volver a firmar en cuanto se arregle.
+     */
+    if (fallosRelleno.length) {
+      console.error(`[contrato/firmar] ${tpl.title}: el documento sale con huecos →`, fallosRelleno.join("; "));
+      const aviso = adminEmails();
+      if (aviso.length) {
+        sendPushToEmails(aviso, {
+          title: "Un contrato no se ha podido firmar ⚠️",
+          body: `${tpl.title} sale con huecos (${fallosRelleno.join("; ")}). La clienta no ha podido firmar.`,
+          url: "/miembros/contratos",
+        }).catch((e) => console.error("[contrato] push huecos", e));
+      }
+      return NextResponse.json({
+        error: "El contrato no se ha podido generar completo, así que no lo hemos firmado. No es cosa tuya: ya hemos avisado a tu coach y te escribirá enseguida.",
+      }, { status: 409 });
+    }
+
     // Sin el correo de la clienta en el nombre: viaja en la URL firmada y se
     // queda en el historial del navegador de quien abra el documento. Quién
     // firmó qué ya consta en `contract_signatures`.
@@ -150,6 +193,15 @@ export async function POST(req: NextRequest) {
         condicion_cliente: typeof values.condicion_cliente === "string" ? values.condicion_cliente : null,
         nif_empresa: typeof values.nif_empresa === "string" ? values.nif_empresa.slice(0, 40) : null,
         service_start: soloDia(serviceStart),
+        // Lo que se pactó sobre el dinero. Antes no se guardaba en ningún sitio.
+        forma_pago: typeof values.forma_pago === "string" ? values.forma_pago : null,
+        dia_cargo: values.forma_pago !== PAGO_UNICO && typeof values.dia_cargo === "string"
+          ? Number(values.dia_cargo) || null
+          : null,
+        derechos_imagen: typeof values.derechos_imagen === "string" ? values.derechos_imagen : null,
+        usos_imagen: Array.isArray(values.usos_imagen) ? values.usos_imagen.map(String) : null,
+        canales_imagen: Array.isArray(values.canales_imagen) ? values.canales_imagen.map(String) : null,
+        relleno_en_sitio: rellenoEnSitio,
       } : {}),
     });
     await sbUpdate("contract_assignments", `id=eq.${encodeURIComponent(assignment.id)}`, {

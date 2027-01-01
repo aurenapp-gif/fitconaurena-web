@@ -6,7 +6,7 @@ import AppShell from "@/components/AppShell";
 import ContratosLista, { type ClientaFirmas } from "@/components/ContratosLista";
 import { SESSION_COOKIE, verifySession, isAdmin } from "@/lib/members";
 import { sbSelect, sbSignedUrl } from "@/lib/supabase";
-import { CONTRACT_BUCKET, type ContractSignature, type ContractTemplate } from "@/lib/contract";
+import { CONTRACT_BUCKET, pegasDeFirma, type ContractSignature, type ContractTemplate } from "@/lib/contract";
 
 export const metadata: Metadata = { title: "Contratos firmados", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -46,9 +46,17 @@ export default async function ContratosPage() {
   // de `contract_signatures`: ahí viven la IP, el navegador y el rastro de la
   // firma, y eso no tiene por qué viajar al navegador para enseñar un botón de
   // descargar.
+  //
+  // Y con lo que le falta a cada contrato. Se calcula aquí, en el servidor,
+  // sobre la fila entera; al navegador solo le baja la lista de pegas ya
+  // escrita, no los datos de los que sale.
   const groups = new Map<string, ClientaFirmas>();
   for (const s of withUrl) {
-    const fila = { id: s.id, docTitle: s.docTitle, docKind: s.docKind, signedAt: s.signed_at, url: s.url };
+    const fila = {
+      id: s.id, docTitle: s.docTitle, docKind: s.docKind, signedAt: s.signed_at, url: s.url,
+      // El anexo de salud no tiene forma de pago ni desistimiento: no se revisa.
+      pegas: s.docKind === "anexo_salud" ? [] : pegasDeFirma(s),
+    };
     const g = groups.get(s.member_email);
     if (g) g.items.push(fila);
     else groups.set(s.member_email, {

@@ -1,0 +1,405 @@
+/**
+ * EL CONTRATO, BLINDADO: ni huecos ni datos que no se sostienen.
+ *
+ * DE DÓNDE SALE ESTE FICHERO. Se revisaron los 42 contratos firmados en
+ * producción y salió esto:
+ *
+ *  - Los 42 sin forma de pago marcada. El PDF tiene las tres casillas (pago
+ *    único, financiación, cuotas) y la app no rellenaba ninguna. Es la parte
+ *    que hay que enseñar cuando alguien deja de pagar.
+ *  - Los 42 sin constancia de si contrataba como consumidora o como
+ *    profesional, de lo que depende que tenga o no los catorce días.
+ *  - Los 42 sin derechos de imagen marcados, con fotos y testimonios usándose
+ *    igualmente.
+ *  - Uno con la letra del DNI equivocada: ese documento no existe.
+ *  - Otro con un documento que no es ni DNI ni NIE.
+ *  - Tres con un código postal que no son cinco cifras.
+ *  - Y el Anexo II-A, que es lo que decide si una clienta conserva el derecho a
+ *    que se le devuelva el 100 %, SIN UNA SOLA PRUEBA.
+ *
+ * Nada de esto se rompió: nunca estuvo puesto. Por eso hay pruebas, y por eso
+ * están aquí y no repartidas: el día que alguien toque los campos del contrato,
+ * esto es lo que tiene que seguir en verde.
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  CONDICION_CONSUMIDOR, CONDICION_PROFESIONAL,
+  DIA_CARGO_MAX, EDAD_MINIMA,
+  GRUPOS_CASILLAS,
+  IMAGEN_NO, IMAGEN_SI,
+  OPCION_DIFERIDO, OPCION_INMEDIATO,
+  PAGO_CUOTAS, PAGO_UNICO,
+  fieldsFor, pegasDeFirma, revisaCodigoPostal, revisaDiaCargo, revisaDocumento,
+  revisaMayoriaDeEdad, revisaRelleno, revisaTelefono, validateFields,
+} from "../lib/contract";
+
+const raiz = join(import.meta.dirname ?? ".", "..");
+const leer = (f: string) => readFileSync(join(raiz, f), "utf8");
+
+/** Un contrato relleno del todo y bien. Cada prueba estropea UNA cosa. */
+const bueno = (extra: Record<string, unknown> = {}) => ({
+  nombre_completo: "Ana Pérez Ruiz",
+  dni: "12345678Z",
+  domicilio: "Calle Mayor 1, 3º B",
+  codigo_postal: "28013",
+  ciudad: "Madrid",
+  pais: "España",
+  telefono: "600123456",
+  fecha_nacimiento: "1990-05-01",
+  condicion_cliente: CONDICION_CONSUMIDOR,
+  inicio_servicio: OPCION_INMEDIATO,
+  reconoce_perdida: true,
+  forma_pago: PAGO_UNICO,
+  derechos_imagen: IMAGEN_NO,
+  ...extra,
+});
+
+test("un contrato relleno del todo pasa", () => {
+  assert.equal(validateFields("contrato", bueno()), null);
+});
+
+// ───────────────────────────── la forma de pago ─────────────────────────────
+
+test("SIN FORMA DE PAGO NO SE FIRMA", () => {
+  // Es el agujero que tenían los 42: contrato firmado que no dice cómo se paga.
+  const v = bueno();
+  delete (v as Record<string, unknown>).forma_pago;
+  assert.match(String(validateFields("contrato", v)), /Falta elegir/);
+});
+
+test("pagando a plazos hay que decir qué día se cobra", () => {
+  const sinDia = validateFields("contrato", bueno({ forma_pago: PAGO_CUOTAS }));
+  assert.match(String(sinDia), /día de cargo|Falta rellenar/i);
+  assert.equal(validateFields("contrato", bueno({ forma_pago: PAGO_CUOTAS, dia_cargo: "5" })), null);
+});
+
+test("el día de cargo no puede ser el 29, el 30 ni el 31", () => {
+  // Febrero no los tiene: una cuota «el 31» es una cuota sin fecha cierta.
+  assert.equal(revisaDiaCargo("28"), null);
+  assert.match(String(revisaDiaCargo("31")), new RegExp(`1 al ${DIA_CARGO_MAX}`));
+  assert.match(String(revisaDiaCargo("0")), /1 al/);
+  assert.match(String(revisaDiaCargo("5,5")), /1 al/);
+});
+
+test("en el pago único no se cuela un día de cargo", () => {
+  // Solo puede venir de un envío manipulado: en pago único no hay cuota.
+  assert.match(
+    String(validateFields("contrato", bueno({ forma_pago: PAGO_UNICO, dia_cargo: "5" }))),
+    /solo se pide si pagas en cuotas/
+  );
+});
+
+// ─────────────────────── consumidora o profesional ───────────────────────
+
+test("TIENE QUE CONSTAR EN QUÉ CONDICIÓN CONTRATA", () => {
+  // De esto depende que se le apliquen los catorce días. No es un trámite.
+  const v = bueno();
+  delete (v as Record<string, unknown>).condicion_cliente;
+  assert.match(String(validateFields("contrato", v)), /Falta elegir/);
+});
+
+test("el NIF se pide a la empresa, y solo a la empresa", () => {
+  const falta = validateFields("contrato", bueno({ condicion_cliente: CONDICION_PROFESIONAL }));
+  assert.match(String(falta), /NIF/);
+  assert.equal(
+    validateFields("contrato", bueno({ condicion_cliente: CONDICION_PROFESIONAL, nif_empresa: "B12345678" })),
+    null
+  );
+  assert.match(
+    String(validateFields("contrato", bueno({ nif_empresa: "B12345678" }))),
+    /solo se pide si contratas como profesional/
+  );
+});
+
+// ───────────────────────── derechos de imagen ─────────────────────────
+
+test("decir que sí o que no a la imagen es obligatorio; decir que no, gratis", () => {
+  const v = bueno();
+  delete (v as Record<string, unknown>).derechos_imagen;
+  assert.match(String(validateFields("contrato", v)), /Falta elegir/);
+  // «No autorizo» es una respuesta completa: no pide nada más.
+  assert.equal(validateFields("contrato", bueno({ derechos_imagen: IMAGEN_NO })), null);
+});
+
+test("si autoriza su imagen, hay que saber para qué y dónde", () => {
+  const soloSi = validateFields("contrato", bueno({ derechos_imagen: IMAGEN_SI }));
+  assert.match(String(soloSi), /Marca al menos una opción/);
+  assert.equal(validateFields("contrato", bueno({
+    derechos_imagen: IMAGEN_SI, usos_imagen: ["fotos"], canales_imagen: ["instagram"],
+  })), null);
+});
+
+test("sin autorización no se guardan usos ni canales", () => {
+  // Guardar «Instagram» junto a «no autorizo» es guardar un permiso que no hay.
+  assert.match(
+    String(validateFields("contrato", bueno({ derechos_imagen: IMAGEN_NO, canales_imagen: ["instagram"] }))),
+    /solo se aplican si autorizas/
+  );
+});
+
+test("no se cuela un canal que no existe", () => {
+  assert.match(
+    String(validateFields("contrato", bueno({
+      derechos_imagen: IMAGEN_SI, usos_imagen: ["fotos"], canales_imagen: ["telepatia"],
+    }))),
+    /no existe/
+  );
+});
+
+// ──────────────────────── el documento de identidad ────────────────────────
+
+test("la letra del DNI tiene que cuadrar con el número", () => {
+  // En producción hay uno que no cuadra: ese DNI no existe.
+  assert.equal(revisaDocumento("12345678Z"), null);
+  assert.equal(revisaDocumento("00000001R"), null);
+  assert.match(String(revisaDocumento("12345678A")), /debería ser Z/);
+});
+
+test("y la del NIE también", () => {
+  assert.equal(revisaDocumento("X1234567L"), null);
+  assert.equal(revisaDocumento("Y0000001S"), null);
+  assert.match(String(revisaDocumento("X1234567M")), /debería ser L/);
+});
+
+test("espacios y guiones no son un error de la clienta", () => {
+  assert.equal(revisaDocumento(" 12345678-Z "), null);
+});
+
+test("el pasaporte de una clienta extranjera se acepta", () => {
+  // Hay clientas de fuera: exigir DNI las dejaría sin poder firmar.
+  assert.equal(revisaDocumento("AB1234567"), null);
+  assert.match(String(revisaDocumento("?!")), /no parece un DNI/);
+});
+
+// ──────────────────────────── mayoría de edad ────────────────────────────
+
+test("UNA MENOR NO PUEDE FIRMAR", () => {
+  // Un contrato firmado por una menor es anulable: se cae entero con el
+  // servicio ya prestado. Nadie lo comprobaba.
+  const hoy = new Date("2027-01-01T00:00:00Z");
+  assert.equal(revisaMayoriaDeEdad("2009-01-01", hoy), null, "cumple 18 justo hoy");
+  assert.match(String(revisaMayoriaDeEdad("2009-01-02", hoy)), new RegExp(`${EDAD_MINIMA} años`));
+  assert.match(String(revisaMayoriaDeEdad("2015-06-01", hoy)), new RegExp(`${EDAD_MINIMA} años`));
+});
+
+test("y una fecha imposible tampoco pasa", () => {
+  assert.match(String(revisaMayoriaDeEdad("1890-01-01")), /Revisa tu fecha/);
+  assert.match(String(revisaMayoriaDeEdad("no soy una fecha")), /Revisa tu fecha/);
+});
+
+// ─────────────────────── código postal y teléfono ───────────────────────
+
+test("el código postal español son cinco cifras de una provincia que existe", () => {
+  assert.equal(revisaCodigoPostal("28013", "España"), null);
+  assert.equal(revisaCodigoPostal("01001", "españa"), null);
+  assert.match(String(revisaCodigoPostal("2801", "España")), /cinco cifras/);
+  assert.match(String(revisaCodigoPostal("99013", "España")), /ninguna provincia/);
+});
+
+test("fuera de España no se le exige el formato español", () => {
+  assert.equal(revisaCodigoPostal("SW1A 1AA", "Reino Unido"), null);
+  assert.match(String(revisaCodigoPostal("", "Reino Unido")), /Falta el código postal/);
+});
+
+test("el teléfono tiene que poder marcarse", () => {
+  assert.equal(revisaTelefono("600123456"), null);
+  assert.equal(revisaTelefono("+34 600 12 34 56"), null);
+  assert.match(String(revisaTelefono("60012")), /se queda corto/);
+});
+
+// ───────────────── el documento terminado, revisado ─────────────────
+
+/** Atajo: qué dice la revisión con estas casillas marcadas. */
+const revisa = (casillas: string[], textos = TODOS_LOS_TEXTOS) =>
+  revisaRelleno({
+    presentes: new Set([...TODAS_LAS_CASILLAS, ...TODOS_LOS_TEXTOS]),
+    textos: new Set(textos),
+    casillas: new Set(casillas),
+  });
+
+const TODAS_LAS_CASILLAS = GRUPOS_CASILLAS.flatMap((g) => g.casillas);
+const TODOS_LOS_TEXTOS = [
+  "nombre_completo", "dni", "domicilio", "pais", "email", "telefono", "fecha_nacimiento", "lugar_fecha",
+];
+const COMPLETO = ["inicio_opcion1", "pago_unico", "condicion_consumidor", "img_no_autorizo"];
+
+test("un contrato entero no tiene nada que reprochar", () => {
+  assert.deepEqual(revisa(COMPLETO), []);
+});
+
+test("SI LA FORMA DE PAGO SALE EN BLANCO, SE CANTA", () => {
+  // Esto es exactamente lo que pasaba en los 42, sin que nadie lo viera.
+  const fallos = revisa(COMPLETO.filter((c) => c !== "pago_unico"));
+  assert.deepEqual(fallos, ["falta la forma de pago"]);
+});
+
+test("dos opciones marcadas en el mismo bloque también es un fallo", () => {
+  // Un contrato que dice a la vez «pago único» y «en cuotas» no dice nada.
+  const fallos = revisa([...COMPLETO, "pago_cuotas"]);
+  assert.deepEqual(fallos, ["hay más de una opción marcada en la forma de pago"]);
+});
+
+test("los usos de imagen sí pueden ir varios a la vez", () => {
+  assert.deepEqual(revisa([
+    "inicio_opcion1", "pago_unico", "condicion_consumidor",
+    "img_fotos", "img_testimonio", "img_nombre",
+  ]), []);
+});
+
+test("un dato imprescindible que falte se nombra", () => {
+  const fallos = revisa(COMPLETO, TODOS_LOS_TEXTOS.filter((t) => t !== "dni"));
+  assert.deepEqual(fallos, ["falta el dato “dni”"]);
+});
+
+test("a una plantilla antigua no se le exige lo que no tiene", () => {
+  // Los contratos v1 no llevan estas casillas. No se les puede pedir, y sobre
+  // todo: no se puede bloquear una firma por algo que el PDF no trae.
+  assert.deepEqual(
+    revisaRelleno({
+      presentes: new Set(TODOS_LOS_TEXTOS),
+      textos: new Set(TODOS_LOS_TEXTOS),
+      casillas: new Set(),
+    }),
+    []
+  );
+});
+
+// ─────────────────── el Anexo II-A, que no tenía pruebas ───────────────────
+
+test("sin elegir cuándo empieza, no se firma", () => {
+  const v = bueno();
+  delete (v as Record<string, unknown>).inicio_servicio;
+  delete (v as Record<string, unknown>).reconoce_perdida;
+  assert.match(String(validateFields("contrato", v)), /Falta elegir/);
+});
+
+test("empezar ya exige reconocer que pierde el derecho", () => {
+  // Sin ese reconocimiento, conserva los catorce días enteros y el derecho a
+  // que se le devuelva el 100 % con el servicio ya dado.
+  assert.match(
+    String(validateFields("contrato", bueno({ reconoce_perdida: false }))),
+    /Falta aceptar/
+  );
+});
+
+test("y prefiriendo esperar no se le hace reconocer nada", () => {
+  assert.equal(
+    validateFields("contrato", bueno({ inicio_servicio: OPCION_DIFERIDO, reconoce_perdida: false })),
+    null
+  );
+  assert.match(
+    String(validateFields("contrato", bueno({ inicio_servicio: OPCION_DIFERIDO, reconoce_perdida: true }))),
+    /solo se aplica si eliges empezar ya/
+  );
+});
+
+test("el anexo de salud no pregunta por el pago ni por la imagen", () => {
+  // Son documentos distintos: mezclarlos confundiría sobre qué está firmando.
+  const claves = fieldsFor("anexo_salud").map((f) => f.key);
+  for (const k of ["forma_pago", "derechos_imagen", "condicion_cliente", "inicio_servicio"]) {
+    assert.ok(!claves.includes(k), `el anexo de salud no debería preguntar ${k}`);
+  }
+});
+
+// ──────────────────── pantalla y servidor, la misma regla ────────────────────
+
+test("la pantalla valida con la MISMA función que el servidor", () => {
+  /*
+   * Antes la pantalla tenía su propia copia de las reglas escrita a mano. Una
+   * copia se queda vieja: al añadir la forma de pago, la condición y la imagen,
+   * habría dejado pasar lo que el servidor rechaza, y la clienta se habría
+   * comido un error en el último clic sin saber qué le faltaba.
+   */
+  const pantalla = leer("components/ContractSign.tsx");
+  assert.match(pantalla, /validateFields\(item\.kind, values/);
+  assert.doesNotMatch(pantalla, /Validación básica en cliente/);
+
+  const servidor = leer("app/api/miembros/contrato/firmar/route.ts");
+  assert.match(servidor, /validateFields\(tpl\.kind, values\)/);
+});
+
+test("el contrato con huecos NO se guarda: ni firma, ni PDF, ni fila", () => {
+  const s = leer("app/api/miembros/contrato/firmar/route.ts");
+  const i = s.indexOf("if (fallosRelleno.length)");
+  assert.ok(i > 0, "se ha quitado la comprobación del documento terminado");
+  // Tiene que cortar ANTES de subir nada.
+  assert.ok(i < s.indexOf("sbUpload("), "primero se revisa, luego se sube");
+  const bloque = s.slice(i, i + 1200);
+  assert.match(bloque, /status: 409/);
+  assert.match(bloque, /No es cosa tuya/, "a la clienta no se le echa la culpa de un fallo nuestro");
+  assert.match(bloque, /sendPushToEmails/, "la coach tiene que enterarse");
+});
+
+// ───────────── lo que le falta a un contrato YA firmado ─────────────
+
+test("un contrato firmado con todo en regla no tiene pegas", () => {
+  assert.deepEqual(pegasDeFirma({
+    inicio_servicio: OPCION_INMEDIATO,
+    reconoce_perdida: true,
+    condicion_cliente: CONDICION_CONSUMIDOR,
+    forma_pago: PAGO_UNICO,
+    derechos_imagen: IMAGEN_NO,
+    relleno_en_sitio: true,
+    field_values: { dni: "12345678Z" },
+  }), []);
+});
+
+test("los 42 firmados hasta ahora salen señalados, y se dice por qué", () => {
+  // Esta es la foto exacta de lo que hay en producción: sin forma de pago, sin
+  // condición y sin derechos de imagen. Seis de ellos, además, sin la elección
+  // del Anexo II-A.
+  const comoEstaban = pegasDeFirma({
+    inicio_servicio: OPCION_INMEDIATO,
+    reconoce_perdida: true,
+    condicion_cliente: null,
+    forma_pago: null,
+    derechos_imagen: null,
+    field_values: { dni: "12345678Z" },
+  });
+  assert.equal(comoEstaban.length, 3);
+  assert.match(comoEstaban[0], /cómo se paga/);
+});
+
+test("lo más caro va primero: sin petición de inicio conserva los 14 días", () => {
+  const pegas = pegasDeFirma({ inicio_servicio: null, forma_pago: null });
+  assert.match(pegas[0], /14 días/, "lo que puede costar el importe entero va arriba");
+});
+
+test("empezar ya sin reconocer la pérdida también se señala", () => {
+  const pegas = pegasDeFirma({
+    inicio_servicio: OPCION_INMEDIATO, reconoce_perdida: false,
+    condicion_cliente: CONDICION_CONSUMIDOR, forma_pago: PAGO_UNICO, derechos_imagen: IMAGEN_NO,
+  });
+  assert.match(pegas[0], /sin reconocer la pérdida/);
+});
+
+test("un DNI que no cuadra se señala; uno que no está, no se inventa", () => {
+  const malo = pegasDeFirma({
+    inicio_servicio: OPCION_DIFERIDO, condicion_cliente: CONDICION_CONSUMIDOR,
+    forma_pago: PAGO_UNICO, derechos_imagen: IMAGEN_NO, field_values: { dni: "12345678A" },
+  });
+  assert.deepEqual(malo, ["El documento de identidad no cuadra: revísalo antes de reclamar nada."]);
+  const sinDni = pegasDeFirma({
+    inicio_servicio: OPCION_DIFERIDO, condicion_cliente: CONDICION_CONSUMIDOR,
+    forma_pago: PAGO_UNICO, derechos_imagen: IMAGEN_NO, field_values: {},
+  });
+  assert.deepEqual(sinDni, []);
+});
+
+test("el anexo de salud no se revisa como si fuera un contrato", () => {
+  // No tiene forma de pago ni desistimiento: señalarlo sería ruido.
+  const pagina = leer("app/miembros/contratos/page.tsx");
+  assert.match(pagina, /docKind === "anexo_salud" \? \[\] : pegasDeFirma/);
+});
+
+test("las pegas se calculan en el servidor, no en el navegador", () => {
+  // La fila lleva IP, navegador y el rastro de la firma. Al navegador solo le
+  // baja la lista ya escrita.
+  const lista = leer("components/ContratosLista.tsx");
+  assert.doesNotMatch(lista, /pegasDeFirma/);
+  assert.match(lista, /pegas\?: string\[\]/);
+});

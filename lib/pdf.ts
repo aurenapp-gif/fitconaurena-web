@@ -18,9 +18,18 @@
 
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from "pdf-lib";
 import {
+  revisaRelleno,
   OPCION_INMEDIATO,
   OPCION_DIFERIDO,
   DIAS_DESISTIMIENTO,
+  CONDICION_CONSUMIDOR,
+  CONDICION_PROFESIONAL,
+  IMAGEN_ANONIMO,
+  IMAGEN_NO,
+  IMAGEN_SI,
+  PAGO_CUOTAS,
+  PAGO_FINANCIACION,
+  PAGO_UNICO,
   type ContractField,
   type ContractKind,
 } from "@/lib/contract";
@@ -44,9 +53,17 @@ export type SignedPdfInput = {
   fields: ContractField[];
   fieldValues: Record<string, unknown>;
   /** Día en que arranca el servicio. Con inicio inmediato es hoy; con el
-   *  diferido, catorce días después. Sirve para el Anexo III (fecha de inicio y
-   *  día de cargo). */
+   *  diferido, catorce días después. Sirve para el Anexo III (fecha de inicio). */
   serviceStart?: Date;
+  /**
+   * Se llama con lo que haya quedado mal en el documento terminado (vacío si
+   * está bien) y con si los datos han entrado en los huecos del propio contrato
+   * o han tenido que ir a una página añadida al final.
+   *
+   * Es el aviso que no existía: antes un contrato podía salir con la forma de
+   * pago en blanco y nadie se enteraba.
+   */
+  alRevisar?: (fallos: string[], enSitio: boolean) => void;
 };
 
 function madridStamp(d: Date): string {
@@ -119,15 +136,28 @@ function dmy(v: unknown): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : raw;
 }
 
+/** Lo que ha salido de rellenar la plantilla. */
+type Relleno = {
+  /** Cuántos campos se han rellenado. 0 = la plantilla no tiene formulario. */
+  filled: number;
+  /**
+   * Lo que ha quedado mal en el documento terminado, en cristiano. Vacío es que
+   * está bien. Quien llama decide qué hacer; aquí solo se comprueba.
+   */
+  fallos: string[];
+};
+
 /**
- * Escribe los datos de la clienta en los campos de formulario de la plantilla.
- * Devuelve cuántos campos se han rellenado: 0 significa que la plantilla no
- * tiene formulario y hay que recurrir a la página de datos.
+ * Escribe los datos de la clienta en los campos de formulario de la plantilla y
+ * COMPRUEBA EL RESULTADO.
+ *
+ * Lo segundo es nuevo y es lo importante: antes bastaba con que se rellenara
+ * algún campo, y por eso salieron 42 contratos con la forma de pago en blanco.
  */
-async function fillTemplateForm(pdf: PDFDocument, opts: SignedPdfInput): Promise<number> {
+async function fillTemplateForm(pdf: PDFDocument, opts: SignedPdfInput): Promise<Relleno> {
   const form = pdf.getForm();
   const names = new Set(form.getFields().map((f) => f.getName()));
-  if (names.size === 0) return 0;
+  if (names.size === 0) return { filled: 0, fallos: [] };
 
   const v = opts.fieldValues;
   const texts: Record<string, string> = {};
@@ -193,30 +223,80 @@ async function fillTemplateForm(pdf: PDFDocument, opts: SignedPdfInput): Promise
       texts.fecha_inicio = new Intl.DateTimeFormat("es-ES", {
         timeZone: "Europe/Madrid", day: "numeric", month: "long", year: "numeric",
       }).format(opts.serviceStart);
-      texts.dia_cargo = String(
-        Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" })
-          .format(opts.serviceStart).slice(8, 10))
-      );
+    }
+
+    /* ---- ANEXO III: FORMA DE PAGO ----
+     *
+     * Estas tres casillas llevaban en el PDF desde el principio y la app no
+     * marcaba ninguna: los 42 contratos firmados hasta hoy salieron sin decir
+     * cómo se paga. Es la parte que hay que enseñar cuando alguien deja de
+     * pagar, y era la única que iba en blanco.
+     */
+    const pago = asText(v.forma_pago);
+    if (pago === PAGO_UNICO) checks.push("pago_unico");
+    if (pago === PAGO_FINANCIACION) checks.push("pago_financiacion");
+    if (pago === PAGO_CUOTAS) checks.push("pago_cuotas");
+
+    /*
+     * El día de cargo lo dice ELLA, no lo deducimos.
+     *
+     * Antes se rellenaba con el día del mes en que empezaba el servicio, que es
+     * una inferencia nuestra: en el contrato firmado parecía un dato pactado
+     * cuando nadie se lo había preguntado. Si paga de una vez, no hay día que
+     * poner y el hueco se queda como está.
+     */
+    if (pago !== PAGO_UNICO) texts.dia_cargo = asText(v.dia_cargo);
+
+    // ---- ANEXO III: consumidora o profesional ----
+    const condicion = asText(v.condicion_cliente);
+    if (condicion === CONDICION_CONSUMIDOR) checks.push("condicion_consumidor");
+    if (condicion === CONDICION_PROFESIONAL) {
+      checks.push("condicion_profesional");
+      texts.nif_empresa = asText(v.nif_empresa);
+    }
+
+    // ---- ANEXO IV: derechos de imagen ----
+    const imagen = asText(v.derechos_imagen);
+    if (imagen === IMAGEN_ANONIMO) checks.push("img_anonimo");
+    if (imagen === IMAGEN_NO) checks.push("img_no_autorizo");
+    if (imagen === IMAGEN_SI) {
+      const usos = new Set((Array.isArray(v.usos_imagen) ? v.usos_imagen : []).map(String));
+      if (usos.has("fotos")) checks.push("img_fotos");
+      if (usos.has("testimonio")) checks.push("img_testimonio");
+      if (usos.has("nombre")) checks.push("img_nombre");
+      for (const canal of (Array.isArray(v.canales_imagen) ? v.canales_imagen : []).map(String)) {
+        checks.push(`canal_${canal}`);
+      }
     }
   }
 
   let filled = 0;
+  // Lo que de verdad ha entrado en el documento, no lo que queríamos meter: un
+  // campo de otro tipo, o con otro nombre, falla en silencio y hay que notarlo.
+  const escritos = new Set<string>();
+  const marcadas = new Set<string>();
   for (const [key, value] of Object.entries(texts)) {
     if (!value || !names.has(key)) continue;
-    try { form.getTextField(key).setText(value); filled++; } catch { /* campo de otro tipo */ }
+    try { form.getTextField(key).setText(value); escritos.add(key); filled++; } catch { /* campo de otro tipo */ }
   }
   for (const key of checks) {
     if (!names.has(key)) continue;
-    try { form.getCheckBox(key).check(); filled++; } catch { /* campo de otro tipo */ }
+    try { form.getCheckBox(key).check(); marcadas.add(key); filled++; } catch { /* campo de otro tipo */ }
   }
-  if (filled === 0) return 0;
+  if (filled === 0) return { filled: 0, fallos: [] };
+
+  // EL CONTRATO TERMINADO, REVISADO. El anexo de salud no lleva ninguno de
+  // estos bloques, así que no se le pasa la revisión.
+  const fallos = opts.kind === "anexo_salud"
+    ? []
+    : revisaRelleno({ presentes: names, textos: escritos, casillas: marcadas });
 
   // Aplanar deja los valores incrustados como contenido fijo: ya no son
   // campos editables, así que el documento firmado no se puede alterar.
   const helv = await pdf.embedFont(StandardFonts.Helvetica);
   form.updateFieldAppearances(helv);
   form.flatten();
-  return filled;
+  return { filled, fallos };
 }
 
 export async function buildSignedContractPdf(opts: SignedPdfInput): Promise<Uint8Array> {
@@ -229,15 +309,18 @@ export async function buildSignedContractPdf(opts: SignedPdfInput): Promise<Uint
   const contentW = A4[0] - M * 2;
 
   // Datos DENTRO del documento, si la plantilla trae campos de formulario.
-  let filledInPlace = 0;
+  let relleno: Relleno = { filled: 0, fallos: [] };
   try {
-    filledInPlace = await fillTemplateForm(pdf, opts);
+    relleno = await fillTemplateForm(pdf, opts);
   } catch (e) {
     // Nunca impedimos la firma por un problema al rellenar: caemos a la
     // página de datos, que conserva toda la información igualmente.
     console.error("[pdf] rellenar formulario", e);
-    filledInPlace = 0;
+    relleno = { filled: 0, fallos: [] };
   }
+  const filledInPlace = relleno.filled;
+  // Para quien llama: si el documento ha salido con huecos, se entera.
+  opts.alRevisar?.(relleno.fallos, relleno.filled > 0);
 
   // ------ Página añadida con los DATOS (solo si no se pudieron incrustar) ------
   if (!filledInPlace) {
