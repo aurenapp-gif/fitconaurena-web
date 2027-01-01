@@ -9,6 +9,8 @@ export type FirmaFila = {
   docKind: string;
   signedAt: string;
   url?: string;
+  /** Lo que le falta a ese contrato firmado. Vacío = no se le ve ninguna pega. */
+  pegas?: string[];
 };
 
 export type ClientaFirmas = {
@@ -18,18 +20,32 @@ export type ClientaFirmas = {
 };
 
 /**
- * Los contratos firmados, con buscador.
+ * Los contratos firmados, con buscador y con lo que le falta a cada uno.
  *
- * La página no tenía ninguno: con cuarenta y tantas clientas, encontrar el
- * anexo de una era bajar a mano hasta dar con ella. Se busca por nombre Y por
- * correo, porque hay tres «Paula» y el correo es lo único que no se repite.
+ * El buscador: la página no tenía ninguno y, con cuarenta y tantas clientas,
+ * encontrar el anexo de una era bajar a mano hasta dar con ella. Se busca por
+ * nombre Y por correo, porque hay tres «Paula» y el correo no se repite.
+ *
+ * LAS PEGAS. Un contrato firmado puede estar firmado y no servir: sin forma de
+ * pago marcada no dice cómo se cobra, y sin la petición expresa de inicio la
+ * clienta conserva los catorce días para pedir el 100 %. Eso pasaba en los 42
+ * firmados hasta enero de 2027 y no se veía en ninguna parte. Ahora se ve aquí,
+ * que es donde se miran los contratos.
  */
 export default function ContratosLista({ clientas }: { clientas: ClientaFirmas[] }) {
   const [busca, setBusca] = useState("");
+  const [soloConPegas, setSoloConPegas] = useState(false);
+
+  const conPegas = useMemo(
+    () => clientas.filter((c) => c.items.some((s) => s.pegas?.length)).length,
+    [clientas],
+  );
 
   const visibles = useMemo(
-    () => clientas.filter((c) => coincide(busca, c.name, c.email)),
-    [clientas, busca],
+    () => clientas
+      .filter((c) => coincide(busca, c.name, c.email))
+      .filter((c) => !soloConPegas || c.items.some((s) => s.pegas?.length)),
+    [clientas, busca, soloConPegas],
   );
 
   return (
@@ -58,6 +74,29 @@ export default function ContratosLista({ clientas }: { clientas: ClientaFirmas[]
         </svg>
       </div>
 
+      {conPegas > 0 && (
+        <button
+          type="button"
+          onClick={() => setSoloConPegas((v) => !v)}
+          aria-pressed={soloConPegas}
+          className={`w-full text-left rounded-xl border px-4 py-3 mb-4 transition-colors ${
+            soloConPegas ? "border-warn bg-warn-soft" : "border-line bg-page hover:border-warn/50"
+          }`}
+        >
+          <span className="block text-sm font-bold text-ink">
+            {conPegas} clienta{conPegas === 1 ? "" : "s"} con algo que revisar en su contrato
+          </span>
+          <span className="block text-xs text-ink-muted mt-0.5">
+            Los contratos firmados antes de enero de 2027 no recogían la forma de pago ni la condición de
+            consumidora: el PDF traía las casillas y la app no las marcaba. No es que se haya roto nada ahora,
+            es que hasta ahora no se veía.
+          </span>
+          <span className="block text-xs text-ink-subtle mt-1.5">
+            {soloConPegas ? "Viendo solo esas. Toca para ver todas." : "Toca para ver solo esas."}
+          </span>
+        </button>
+      )}
+
       {busca.trim() && (
         <p className="text-xs text-ink-subtle mb-3">
           {visibles.length === 0 ? "Ninguna clienta coincide." : `${visibles.length} de ${clientas.length}`}
@@ -78,7 +117,8 @@ export default function ContratosLista({ clientas }: { clientas: ClientaFirmas[]
             </div>
             <div className="flex flex-col gap-2">
               {c.items.map((s) => (
-                <div key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-4 py-2.5">
+                <div key={s.id} className={`rounded-lg border px-4 py-2.5 ${s.pegas?.length ? "border-warn/50 bg-warn-soft/30" : "border-line"}`}>
+                  <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${s.docKind === "anexo_salud" ? "bg-warn text-black" : "bg-brand text-white"}`}>
@@ -94,6 +134,17 @@ export default function ContratosLista({ clientas }: { clientas: ClientaFirmas[]
                     <a href={s.url} target="_blank" rel="noopener noreferrer" className="min-h-[40px] inline-flex items-center text-brand text-sm font-semibold shrink-0">Descargar</a>
                   ) : (
                     <span className="text-ink-subtle text-xs shrink-0">No disponible</span>
+                  )}
+                  </div>
+                  {!!s.pegas?.length && (
+                    <ul className="mt-2 flex flex-col gap-1">
+                      {s.pegas.map((p) => (
+                        <li key={p} className="text-xs text-warn flex gap-2">
+                          <span aria-hidden="true">·</span>
+                          <span>{p}</span>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </div>
               ))}
