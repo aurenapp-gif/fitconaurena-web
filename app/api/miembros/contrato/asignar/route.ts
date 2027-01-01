@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySession, isAdmin } from "@/lib/members";
-import { sbSelect, sbInsertIgnore, sbDelete } from "@/lib/supabase";
+import { sbSelect, sbInsertIgnore, sbUpdate, sbDelete } from "@/lib/supabase";
 import { sendPushToEmails } from "@/lib/push";
 import { esFormaPago, type ContractTemplate } from "@/lib/contract";
 
@@ -50,6 +50,23 @@ export async function POST(req: NextRequest) {
       assigned_at: new Date().toISOString(),
       ...(formaPago ? { forma_pago: formaPago } : {}),
     });
+
+    /*
+     * Y SI YA LA TENÍA ASIGNADA, SE LE CAMBIA LA FORMA DE PAGO.
+     *
+     * El insert de arriba ignora los duplicados, así que por sí solo dejaba el
+     * botón de «Cambiar» mintiendo: se elegía otra forma de pago, se guardaba
+     * sin error, y el contrato seguía con la de antes. Sobre una asignación YA
+     * FIRMADA no se toca nada: ese contrato está firmado con lo que se firmó, y
+     * reescribirlo después sería cambiar un documento a posteriori.
+     */
+    if (formaPago) {
+      await sbUpdate(
+        "contract_assignments",
+        `member_email=eq.${encodeURIComponent(memberEmail)}&template_id=eq.${encodeURIComponent(templateId)}&status=eq.pendiente`,
+        { forma_pago: formaPago },
+      ).catch((e) => console.error("[contrato/asignar] forma de pago", e));
+    }
 
     // 2) Anexo de salud (si existe uno activo y aún no lo tiene asignado).
     if (tpl.kind === "contrato") {
